@@ -23,7 +23,7 @@
 | `tracker.html` | 我的預約 |
 | `facility-login.html`、`facility-home.html`、`facility-edit.html` | 機構後台（展示畫面） |
 
-資料在 `assets/facilities.js`，原始資料表在 `assets/tainan_facilities.csv`。
+共用樣式 `styles.css`、共用程式 `app.js`、機構資料 `facilities.js`，原始資料表 `tainan_facilities.csv`。所有檔案都放在同一層，沒有子資料夾，上傳時直接全選拖曳即可。
 
 ## 展示版本的限制
 
@@ -36,7 +36,7 @@
 ### 方法 A：用 GitHub 網頁上傳（不需要安裝任何東西）
 1. 登入 GitHub，右上角「+」→「New repository」，名稱例如 `zhaozhusu`，選 **Public**，按「Create repository」。
 2. 在新 repository 頁面點「uploading an existing file」。
-3. 把這個資料夾裡的**所有檔案和 `assets` 資料夾**拖進去（不要拖外層資料夾本身），按「Commit changes」。
+3. 把這個資料夾裡的**所有檔案**（15 個）全選拖進去（不要拖外層資料夾本身），按「Commit changes」。
 4. 到 repository 的「Settings」→ 左側「Pages」→「Branch」選 `main`、資料夾選 `/ (root)` →「Save」。
 5. 等 1～3 分鐘，頁面上方會出現網址，例如 `https://你的帳號.github.io/zhaozhusu/`。
 

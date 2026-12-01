@@ -1,0 +1,122 @@
+/* 找住速：共用程式（頁首頁尾、資料查詢、比較清單、預約紀錄） */
+(function () {
+  'use strict';
+  var Z = window.ZZS = {};
+  var DATA = window.FACILITIES || [];
+
+  Z.esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  Z.qs = function (name) { return new URLSearchParams(location.search).get(name); };
+  Z.all = function () { return DATA.slice(); };
+  Z.get = function (id) { for (var i = 0; i < DATA.length; i++) if (DATA[i].id === id) return DATA[i]; return null; };
+  Z.areas = function () {
+    var s = {}; DATA.forEach(function (f) { if (f.area) s[f.area] = true; });
+    return Object.keys(s).sort(function (a, b) { return a.localeCompare(b, 'zh-Hant'); });
+  };
+
+  /* ---- 顯示用文字 ---- */
+  var GRADE = { '優': '優等', '甲': '甲等', '乙': '乙等', '丙': '丙等', '丁': '丁等' };
+  Z.gradeLabel = function (f) {
+    if (f.src === 'elder') return GRADE[f.grade] || f.grade || '資料待補';
+    if (f.src === 'nh') return (f.evalResult || '合格') + '（效期至 ' + Z.rocDate(f.evalTo) + '）';
+    return '資料待補';
+  };
+  Z.rocDate = function (s) { s = String(s || ''); return s.length === 7 ? s.slice(0, 3) + '/' + s.slice(3, 5) + '/' + s.slice(5) : s; };
+  Z.vacancy = function (f) {
+    if (f.src !== 'elder') return null;
+    if (f.note) return -1;
+    return Math.max(0, f.total - f.cur);
+  };
+  Z.vacBadge = function (f) {
+    var v = Z.vacancy(f);
+    if (v === null) return '<span class="badge b-dash">空床：待機構更新</span>';
+    if (v === -1) return '<span class="badge b-danger">停業中</span>';
+    if (v > 0) return '<span class="badge b-solid">推估空位 ' + v + ' 床</span>';
+    return '<span class="badge b-warn">推估已滿床</span>';
+  };
+  Z.typeBadge = function (f) {
+    var label = f.src === 'elder' ? '老人福利機構・' + (f.kinds || '') + '型' : f.type;
+    return '<span class="badge ' + (f.src === 'nh' ? 'b-info' : 'b-brand') + '">' + Z.esc(label) + '</span>';
+  };
+  Z.bedsLabel = function (f) {
+    if (f.src === 'elder') return f.bedsText;
+    if (f.src === 'ltc') return '許可 ' + f.permit + '・開放 ' + f.open;
+    return '待補';
+  };
+  Z.addrLabel = function (f) { return f.addr || (f.area ? f.area + '・詳細地址待補' : '地址待補'); };
+  Z.source = function (f) {
+    return f.src === 'elder' ? '臺南市〈老人長期照護、養護、安養機構一覽表〉115 年 1 月更新'
+      : f.src === 'ltc' ? '衛生福利部〈住宿式長照機構清冊〉115 年 9 月底'
+      : '衛生福利部〈114 年度一般護理之家評鑑合格名單〉';
+  };
+
+  /* ---- 本機儲存（比較清單、預約） ---- */
+  function load(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+  function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* 私密模式等情況忽略 */ } }
+  Z.MAX_COMPARE = 4;
+  Z.compareList = function () { return load('zzs-compare', []).filter(Z.get); };
+  Z.inCompare = function (id) { return Z.compareList().indexOf(id) >= 0; };
+  Z.toggleCompare = function (id) {
+    var list = Z.compareList(), i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1);
+    else if (list.length >= Z.MAX_COMPARE) { alert('比較清單最多 ' + Z.MAX_COMPARE + ' 間，請先移除一間。'); return false; }
+    else list.push(id);
+    save('zzs-compare', list); Z.updateCompareCount(); return true;
+  };
+  Z.setCompare = function (ids) { save('zzs-compare', ids.filter(Z.get).slice(0, Z.MAX_COMPARE)); Z.updateCompareCount(); };
+  Z.bookings = function () { return load('zzs-bookings', []); };
+  Z.addBooking = function (b) { var l = Z.bookings(); l.unshift(b); save('zzs-bookings', l); };
+  Z.removeBooking = function (key) { save('zzs-bookings', Z.bookings().filter(function (b) { return b.key !== key; })); };
+  Z.updateCompareCount = function () {
+    var n = Z.compareList().length;
+    document.querySelectorAll('[data-compare-count]').forEach(function (el) { el.textContent = n; });
+  };
+
+  /* ---- 頁首頁尾 ---- */
+  var LOGO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V8"/><path d="M3 14h18v4"/><path d="M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg>';
+  function header(active) {
+    var links = [['survey.html', '找機構', 'find'], ['compare.html', '比較清單', 'compare'], ['tracker.html', '我的預約', 'tracker']];
+    return '<a class="sr-only" href="#main">跳到主要內容</a><div class="wrap">' +
+      '<a class="logo" href="index.html"><span class="logo-mark">' + LOGO + '</span>找住速</a>' +
+      '<nav class="nav" aria-label="主選單">' + links.map(function (l) {
+        return '<a href="' + l[0] + '"' + (l[2] === active ? ' aria-current="page"' : '') + '>' + l[1] + (l[2] === 'compare' ? '（<span data-compare-count>0</span>）' : '') + '</a>';
+      }).join('') + '</nav>' +
+      '<a class="btn" href="facility-login.html">機構登入</a></div>';
+  }
+  function footer() {
+    return '<div class="wrap"><span>資料來源：臺南市社會局、衛生福利部公開名冊。空床為推估值，實際請洽機構。</span><span>找住速 展示版本</span></div>';
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var h = document.querySelector('header.site-header'); if (h) h.innerHTML = header(h.getAttribute('data-active'));
+    var f = document.querySelector('footer.site-footer'); if (f) f.innerHTML = footer();
+    Z.updateCompareCount();
+  });
+
+  /* ---- 機構卡片 ---- */
+  Z.card = function (f) {
+    var on = Z.inCompare(f.id);
+    return '<article class="fac">' +
+      '<div class="row">' + Z.typeBadge(f) + Z.vacBadge(f) + '</div>' +
+      '<h3><a href="detail.html?id=' + f.id + '">' + Z.esc(f.name) + '</a></h3>' +
+      '<span class="muted" style="font-size:14px">' + Z.esc(Z.addrLabel(f)) + (f.phone ? '・' + Z.esc(f.phone) : '') + '</span>' +
+      '<div class="meta"><span>床位 <b>' + Z.esc(Z.bedsLabel(f)) + '</b></span><span>評鑑 <b>' + Z.esc(Z.gradeLabel(f)) + '</b></span></div>' +
+      '<div class="actions">' +
+      '<button type="button" class="btn' + (on ? ' on' : '') + '" data-cmp="' + f.id + '" aria-pressed="' + on + '">' + (on ? '✓ 已加入比較' : '＋ 加入比較') + '</button>' +
+      '<a class="btn btn-primary" href="detail.html?id=' + f.id + '">查看詳情</a>' +
+      '<a class="btn" href="booking.html?id=' + f.id + '">預約參觀</a>' +
+      '</div></article>';
+  };
+  Z.bindCompareButtons = function (root, after) {
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cmp]'); if (!b) return;
+      if (Z.toggleCompare(b.getAttribute('data-cmp'))) {
+        var on = Z.inCompare(b.getAttribute('data-cmp'));
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ 已加入比較' : '＋ 加入比較';
+        if (after) after();
+      }
+    });
+  };
+})();
