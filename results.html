@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搜尋結果｜找住速</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="site-header" data-active="find"></header>
+<main id="main" class="wrap page">
+  <div class="cols">
+    <aside class="side">
+      <form id="filters" class="card stack" style="gap:18px">
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:18px">篩選條件</h2><button type="button" class="link-btn" id="reset">清除</button></div>
+        <fieldset class="stack" style="gap:8px">
+          <legend>機構類型</legend>
+          <label class="check"><input type="radio" name="type" value="">全部</label>
+          <label class="check"><input type="radio" name="type" value="老人福利機構">老人福利機構</label>
+          <label class="check"><input type="radio" name="type" value="住宿式長照機構">住宿式長照機構</label>
+          <label class="check"><input type="radio" name="type" value="一般護理之家">一般護理之家</label>
+        </fieldset>
+        <label class="field">行政區<select class="input" name="area" id="area"><option value="">全部行政區</option><option value="__none">地址待補</option></select></label>
+        <fieldset class="stack" style="gap:8px">
+          <legend>床位</legend>
+          <label class="check"><input type="checkbox" name="tube" value="1">可收管路（鼻胃管等）</label>
+          <label class="check"><input type="checkbox" name="vac" value="1">有推估空位</label>
+          <span class="muted" style="font-size:12px">這兩項目前只有老人福利機構有資料。空位＝總床數減上月底收容人數，實際請洽機構。</span>
+        </fieldset>
+        <label class="field">關鍵字<input class="input" name="q" id="q" placeholder="機構名稱或地址"></label>
+      </form>
+      <div class="card stack small muted" style="gap:6px">
+        <b style="color:var(--ink-2); font-size:14px">資料來源</b>
+        <span>老人福利機構：臺南市〈老人長期照護、養護、安養機構一覽表〉115.01</span>
+        <span>住宿式長照機構：衛福部〈住宿式長照機構清冊〉115 年 9 月底</span>
+        <span>一般護理之家：衛福部〈114 年度一般護理之家評鑑合格名單〉</span>
+      </div>
+    </aside>
+
+    <section class="main" aria-labelledby="count">
+      <div class="row" style="justify-content:space-between; align-items:flex-end">
+        <div class="stack" style="gap:2px"><h1 id="count" style="font-size:26px">臺南市機構</h1><span class="muted small" id="summary"></span></div>
+        <label class="row small muted">排序
+          <select class="input" id="sort" style="min-height:40px; width:auto">
+            <option value="vac">推估空位多到少</option>
+            <option value="grade">評鑑等第</option>
+            <option value="beds">總床數多到少</option>
+            <option value="name">機構名稱</option>
+          </select>
+        </label>
+      </div>
+      <div class="cmpbar">
+        <span style="flex:1">已選 <b data-compare-count>0</b> 間加入比較（最多 4 間）</span>
+        <a class="btn" href="compare.html">開始比較</a>
+      </div>
+      <div class="grid-auto" id="list" aria-live="polite"></div>
+      <p class="muted" id="empty" hidden>沒有符合條件的機構，試著放寬篩選條件。</p>
+      <nav class="pager" id="pager" aria-label="分頁"></nav>
+    </section>
+  </div>
+</main>
+<footer class="site-footer"></footer>
+<script src="assets/facilities.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var Z = window.ZZS, PER = 12, page = 1;
+  var form = document.getElementById('filters');
+  var areaSel = document.getElementById('area');
+  Z.areas().forEach(function (a) { var o = document.createElement('option'); o.value = a; o.textContent = a; areaSel.insertBefore(o, areaSel.lastElementChild); });
+
+  // 從網址帶入條件（首頁、需求表單送來的）
+  var p = new URLSearchParams(location.search);
+  form.type.value = p.get('type') || '';
+  if (!form.querySelector('input[name="type"]:checked')) form.querySelector('input[name="type"][value=""]').checked = true;
+  areaSel.value = p.get('area') || '';
+  form.tube.checked = p.get('tube') === '1';
+  form.vac.checked = p.get('vac') === '1';
+  document.getElementById('q').value = p.get('q') || '';
+
+  var GRADE_ORDER = { '優': 0, '甲': 1, '乙': 2, '丙': 3, '丁': 4, '合格': 5 };
+  function filtered() {
+    var type = (form.querySelector('input[name="type"]:checked') || {}).value || '';
+    var area = areaSel.value, q = document.getElementById('q').value.trim();
+    var list = Z.all().filter(function (f) {
+      if (type && f.type !== type) return false;
+      if (area === '__none' ? !!f.area : (area && f.area !== area)) return false;
+      if (form.tube.checked && !(f.tube > 0)) return false;
+      if (form.vac.checked && !(Z.vacancy(f) > 0)) return false;
+      if (q && (f.name + (f.addr || '')).indexOf(q) < 0) return false;
+      return true;
+    });
+    var s = document.getElementById('sort').value;
+    var vacKey = function (f) { var v = Z.vacancy(f); return v === null ? -2 : v; };
+    list.sort(function (a, b) {
+      if (s === 'vac') return vacKey(b) - vacKey(a);
+      if (s === 'grade') return (GRADE_ORDER[a.grade] != null ? GRADE_ORDER[a.grade] : 9) - (GRADE_ORDER[b.grade] != null ? GRADE_ORDER[b.grade] : 9);
+      if (s === 'beds') return (b.total || b.permit || 0) - (a.total || a.permit || 0);
+      return a.name.localeCompare(b.name, 'zh-Hant');
+    });
+    return { list: list, type: type, area: area };
+  }
+  function render() {
+    var r = filtered(), list = r.list, pages = Math.max(1, Math.ceil(list.length / PER));
+    if (page > pages) page = pages;
+    document.getElementById('count').textContent = '臺南市共 ' + list.length + ' 間機構';
+    var bits = [r.type || '全部類型', r.area === '__none' ? '地址待補' : (r.area || '全部行政區')];
+    if (form.tube.checked) bits.push('可收管路'); if (form.vac.checked) bits.push('有推估空位');
+    document.getElementById('summary').textContent = bits.join('｜') + '｜第 ' + page + ' / ' + pages + ' 頁';
+    document.getElementById('list').innerHTML = list.slice((page - 1) * PER, page * PER).map(Z.card).join('');
+    document.getElementById('empty').hidden = list.length > 0;
+    var pager = document.getElementById('pager'), html = '';
+    if (pages > 1) {
+      html += '<button type="button" data-p="' + (page - 1) + '"' + (page === 1 ? ' disabled' : '') + '>上一頁</button>';
+      for (var i = 1; i <= pages; i++) html += '<button type="button" data-p="' + i + '"' + (i === page ? ' aria-current="page"' : '') + '>' + i + '</button>';
+      html += '<button type="button" data-p="' + (page + 1) + '"' + (page === pages ? ' disabled' : '') + '>下一頁</button>';
+    }
+    pager.innerHTML = html;
+  }
+  form.addEventListener('input', function () { page = 1; render(); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  document.getElementById('sort').addEventListener('change', render);
+  document.getElementById('reset').addEventListener('click', function () { form.reset(); form.querySelector('input[name="type"][value=""]').checked = true; page = 1; render(); });
+  document.getElementById('pager').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-p]'); if (!b || b.disabled) return;
+    page = Number(b.getAttribute('data-p')); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  Z.bindCompareButtons(document.getElementById('list'));
+  render();
+})();
+</script>
+</body>
+</html>

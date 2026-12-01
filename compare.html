@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>比較清單｜找住速</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="site-header" data-active="compare"></header>
+<main id="main" class="wrap page stack" style="gap:18px">
+  <div class="row" style="justify-content:space-between">
+    <div class="stack" style="gap:4px"><a class="small no-print" href="results.html">← 回到搜尋結果</a><h1 id="title" style="font-size:28px">比較清單</h1></div>
+    <div class="row no-print">
+      <label class="check"><input type="checkbox" id="diff">只顯示差異</label>
+      <button type="button" class="btn" id="print">列印 / 存成 PDF</button>
+      <button type="button" class="btn btn-primary" id="share">分享給家人</button>
+    </div>
+  </div>
+  <div id="content"></div>
+  <p class="muted small">資料來源：臺南市社會局〈老人長期照護、養護、安養機構一覽表〉115.01；衛福部〈住宿式長照機構清冊〉115 年 9 月底、〈114 年度一般護理之家評鑑合格名單〉。推估空位＝總床數減上月底收容人數。</p>
+</main>
+<footer class="site-footer"></footer>
+<script src="assets/facilities.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var Z = window.ZZS, esc = Z.esc;
+  var shared = Z.qs('ids');
+  if (shared) Z.setCompare(shared.split(','));
+  function render() {
+    var ids = Z.compareList(), facs = ids.map(Z.get);
+    document.getElementById('title').textContent = facs.length ? '比較 ' + facs.length + ' 間機構' : '比較清單';
+    var c = document.getElementById('content');
+    if (!facs.length) {
+      c.innerHTML = '<div class="card stack"><p style="margin:0">還沒有加入任何機構。在搜尋結果或機構詳情按「＋ 加入比較」，最多可以比較 4 間。</p><a class="btn btn-primary" style="align-self:flex-start" href="results.html">去找機構</a></div>';
+      return;
+    }
+    var NA = '待補';
+    var rows = [
+      ['機構類型', facs.map(function (f) { return f.src === 'elder' ? '老人福利機構（' + f.kinds + '）' : f.type; })],
+      ['行政區', facs.map(function (f) { return f.area || NA; })],
+      ['地址', facs.map(function (f) { return f.addr || NA; })],
+      ['電話', facs.map(function (f) { return f.phone || NA; })],
+      ['評鑑', facs.map(function (f) { return Z.gradeLabel(f); }), 'grade'],
+      ['床位', facs.map(function (f) { return Z.bedsLabel(f); })],
+      ['含管路床數', facs.map(function (f) { return f.src === 'elder' ? (f.tube ? f.tube + ' 床' : '未標示') : NA; }), 'tube'],
+      ['推估空位', facs.map(function (f) { var v = Z.vacancy(f); return v === null ? '待機構更新' : v === -1 ? '停業中' : v + ' 床'; }), 'vac'],
+      ['每月費用', facs.map(function () { return '待機構提供'; })],
+      ['照護服務細項', facs.map(function () { return '待機構提供'; })],
+    ];
+    var best = {
+      grade: function () { var o = { '優': 0, '甲': 1, '乙': 2, '丙': 3 }; var vals = facs.map(function (f) { return f.src === 'elder' && o[f.grade] != null ? o[f.grade] : 9; }); var m = Math.min.apply(null, vals); return m === 9 ? [] : vals.map(function (v, i) { return v === m ? i : -1; }); },
+      tube: function () { var vals = facs.map(function (f) { return f.tube || 0; }); var m = Math.max.apply(null, vals); return m ? vals.map(function (v, i) { return v === m ? i : -1; }) : []; },
+      vac: function () { var vals = facs.map(function (f) { var v = Z.vacancy(f); return v > 0 ? v : 0; }); var m = Math.max.apply(null, vals); return m ? vals.map(function (v, i) { return v === m ? i : -1; }) : []; },
+    };
+    var diffOnly = document.getElementById('diff').checked;
+    var head = '<tr><th scope="col" style="width:150px">項目</th>' + facs.map(function (f) {
+      return '<th scope="col"><a href="detail.html?id=' + f.id + '" style="font-weight:700; color:var(--ink); text-decoration:none">' + esc(f.name) + '</a>' +
+        '<div class="row no-print" style="margin-top:10px"><a class="btn btn-primary" href="booking.html?id=' + f.id + '">預約參觀</a><button type="button" class="btn" data-remove="' + f.id + '">移除</button></div></th>';
+    }).join('') + '</tr>';
+    var body = rows.filter(function (r) { return !diffOnly || r[1].some(function (v) { return v !== r[1][0]; }); }).map(function (r) {
+      var b = r[2] ? best[r[2]]() : [];
+      return '<tr><th scope="row">' + r[0] + '</th>' + r[1].map(function (v, i) {
+        var cls = b.indexOf(i) >= 0 ? 'best' : (/待|未標示/.test(v) ? 'na' : '');
+        return '<td class="' + cls + '">' + esc(v) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    c.innerHTML = '<div class="table-wrap"><table style="min-width:' + (220 + facs.length * 220) + 'px"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+      '<div class="row small muted" style="margin-top:10px"><span class="badge b-brand">綠色</span>該項目中條件最好的機構</div>';
+  }
+  document.getElementById('content').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-remove]'); if (!b) return;
+    Z.toggleCompare(b.getAttribute('data-remove')); render();
+  });
+  document.getElementById('diff').addEventListener('change', render);
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  document.getElementById('share').addEventListener('click', function () {
+    var url = location.href.split('?')[0] + '?ids=' + Z.compareList().join(',');
+    if (navigator.share) { navigator.share({ title: '找住速比較清單', url: url }).catch(function () {}); }
+    else if (navigator.clipboard) { navigator.clipboard.writeText(url).then(function () { alert('已複製比較清單連結，可以貼到 LINE 傳給家人。'); }); }
+    else { prompt('複製這個連結傳給家人：', url); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

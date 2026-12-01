@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>找住速｜臺南市住宿型長照機構搜尋</title>
+<meta name="description" content="輸入長輩的狀況與地區，查看臺南市老人福利機構、住宿式長照機構與護理之家，一次比較床位、評鑑與空位。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="site-header" data-active="home"></header>
+<main id="main" class="wrap">
+  <section class="hero">
+    <div style="flex: 1 1 440px; min-width: 0" class="stack">
+      <span class="badge b-warn" style="align-self:flex-start">長輩即將出院？不用再一間間打電話</span>
+      <h1>幫長輩找到<br>有空位、照顧得來的機構</h1>
+      <p class="muted" style="font-size:18px; margin:0; max-width:540px">收錄臺南市 156 間住宿型機構：老人福利機構、住宿式長照機構與一般護理之家。依地區與照顧需求篩選，床位、評鑑一次比較。</p>
+      <div class="row" style="padding-top:8px">
+        <a class="btn btn-dark btn-lg" href="survey.html">填寫完整需求表單 →</a>
+        <a class="btn btn-lg" href="results.html">直接看全部機構</a>
+      </div>
+    </div>
+
+    <form id="quick" class="card bordered stack" style="flex: 1 1 400px; min-width: 0; gap: 18px" action="results.html">
+      <h2 style="font-size:20px">快速搜尋</h2>
+      <fieldset>
+        <legend>長輩狀況（可複選）</legend>
+        <div class="row" id="conds"></div>
+      </fieldset>
+      <div style="display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px">
+        <label class="field">行政區
+          <select class="input" name="area" id="q-area"><option value="">全部行政區</option></select>
+        </label>
+        <label class="field">機構類型
+          <select class="input" name="type">
+            <option value="">全部類型</option>
+            <option value="老人福利機構">老人福利機構</option>
+            <option value="住宿式長照機構">住宿式長照機構</option>
+            <option value="一般護理之家">一般護理之家</option>
+          </select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" name="vac" value="1">只看有推估空位的機構</label>
+      <input type="hidden" name="tube" id="q-tube" value="">
+      <button class="btn btn-primary btn-lg btn-block" type="submit">查看符合的機構</button>
+      <a href="survey.html" class="small" style="align-self:center">需要更完整的條件？填寫詳細需求表單</a>
+    </form>
+  </section>
+
+  <section class="stack" style="gap:20px; padding-bottom:32px">
+    <h2 style="font-size:26px">三個步驟，找到合適的機構</h2>
+    <div class="steps">
+      <a class="card stack" href="survey.html" style="text-decoration:none; color:inherit"><span class="step-n">1</span><h3>填寫長輩狀況</h3><p class="muted" style="margin:0">管路、行動能力、失智、安寧需求，用點選的就好。</p></a>
+      <a class="card stack" href="results.html" style="text-decoration:none; color:inherit"><span class="step-n">2</span><h3>比較合適的機構</h3><p class="muted" style="margin:0">勾選幾間，床位、評鑑、地址並排比較，可列印給家人討論。</p></a>
+      <a class="card stack" href="tracker.html" style="text-decoration:none; color:inherit"><span class="step-n">3</span><h3>預約參觀</h3><p class="muted" style="margin:0">選好時段送出，在「我的預約」查看進度。</p></a>
+    </div>
+  </section>
+
+  <section style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap:16px">
+    <a class="card row" href="compare.html" style="background:var(--brand-soft); text-decoration:none; color:inherit; gap:16px">
+      <div class="stack" style="gap:4px; flex:1"><b style="font-size:18px">我的比較清單</b><span class="muted">目前已選 <span data-compare-count>0</span> 間，繼續和家人討論</span></div><span aria-hidden="true">→</span>
+    </a>
+    <a class="card row bordered" href="facility-login.html" style="text-decoration:none; color:inherit; gap:16px">
+      <div class="stack" style="gap:4px; flex:1"><b style="font-size:18px">長照機構</b><span class="muted">更新空床、照片與入住規定，讓家屬找到你</span></div><span aria-hidden="true">→</span>
+    </a>
+  </section>
+</main>
+<footer class="site-footer"></footer>
+<script src="assets/facilities.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var Z = window.ZZS;
+  var conds = [['walk', '能自己走動'], ['wheel', '坐輪椅'], ['bed', '長期臥床'], ['dementia', '失智'], ['ng', '鼻胃管'], ['uc', '尿管'], ['trach', '氣切'], ['hospice', '需安寧']];
+  var box = document.getElementById('conds');
+  box.innerHTML = conds.map(function (c) { return '<button type="button" class="chip" aria-pressed="false" data-k="' + c[0] + '">' + c[1] + '</button>'; }).join('');
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+  });
+  var sel = document.getElementById('q-area');
+  Z.areas().forEach(function (a) { var o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); });
+  document.getElementById('quick').addEventListener('submit', function () {
+    var needTube = ['ng', 'uc', 'trach'].some(function (k) { return box.querySelector('[data-k="' + k + '"]').getAttribute('aria-pressed') === 'true'; });
+    document.getElementById('q-tube').value = needTube ? '1' : '';
+  });
+})();
+</script>
+</body>
+</html>

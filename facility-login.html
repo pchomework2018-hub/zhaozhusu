@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>機構登入｜找住速</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div style="display:flex; flex-wrap:wrap; min-height:100vh; background:#fff">
+  <section style="flex:1 1 420px; background:var(--ink); color:#fff; padding:48px; display:flex; flex-direction:column; gap:28px">
+    <a href="index.html" class="logo" style="color:#fff"><span class="logo-mark">找</span>找住速</a>
+    <div class="stack" style="flex:1; justify-content:center; max-width:480px; gap:18px">
+      <h1 style="font-size:38px">機構管理後台</h1>
+      <p style="margin:0; font-size:17px; color:#C3CBC8">更新空床、回覆預約、管理照片與入住規定。資訊越新，家屬越容易找到你。</p>
+      <ul style="margin:0; padding-left:20px; color:#E6EAE8">
+        <li>空床數更新後立即顯示給家屬</li>
+        <li>線上確認參觀，減少電話往返</li>
+        <li>照片與規定由平台審核後上線</li>
+      </ul>
+    </div>
+  </section>
+  <main id="main" style="flex:1 1 420px; padding:48px; display:flex; align-items:center; justify-content:center">
+    <form class="stack" style="width:100%; max-width:420px; gap:18px" action="facility-home.html">
+      <h2 style="font-size:26px">登入 <span class="demo-tag">展示版本</span></h2>
+      <label class="field">機構代碼<input class="input" name="code" placeholder="立案證書上的機構代碼"></label>
+      <label class="field">帳號（電子郵件）<input class="input" type="email" name="email" autocomplete="username" placeholder="name@example.com"></label>
+      <label class="field">密碼<input class="input" type="password" name="pw" autocomplete="current-password" placeholder="請輸入密碼"></label>
+      <button class="btn btn-dark btn-lg btn-block" type="submit">登入</button>
+      <p class="muted small" style="margin:0">展示版本不會驗證帳號密碼，按登入即可查看後台畫面。請勿輸入真實密碼。</p>
+      <div style="border-top:1px solid var(--line); padding-top:18px">還沒有帳號？<a href="facility-login.html">申請機構帳號</a><br><span class="muted small">需上傳立案證書，審核約 3 個工作天。</span></div>
+      <a href="index.html" class="small">← 回到找住速首頁</a>
+    </form>
+  </main>
+</div>
+</body>
+</html>

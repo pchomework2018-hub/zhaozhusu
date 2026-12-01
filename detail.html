@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>機構詳情｜找住速</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="site-header" data-active="find"></header>
+<main id="main" class="wrap page stack" style="gap:20px">
+  <a href="results.html" class="small" id="back">← 回到搜尋結果</a>
+  <div id="detail"></div>
+</main>
+<footer class="site-footer"></footer>
+<script src="assets/facilities.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var Z = window.ZZS, esc = Z.esc;
+  if (document.referrer.indexOf('results.html') >= 0) document.getElementById('back').href = document.referrer;
+  var f = Z.get(Z.qs('id'));
+  var root = document.getElementById('detail');
+  if (!f) {
+    root.innerHTML = '<div class="card stack"><h1 style="font-size:24px">找不到這間機構</h1><p class="muted" style="margin:0">連結可能有誤，請回到搜尋結果重新選擇。</p><a class="btn btn-primary" style="align-self:flex-start" href="results.html">看全部機構</a></div>';
+    return;
+  }
+  document.title = f.name + '｜找住速';
+  function fact(k, v, cls) { var na = v === '' || v == null; return '<div class="fact ' + (na ? 'na' : (cls || '')) + '"><span class="k">' + esc(k) + '</span><span class="v">' + esc(na ? '待補' : v) + '</span></div>'; }
+  var facts = '';
+  if (f.src === 'elder') {
+    var v = Z.vacancy(f);
+    facts = fact('最近一次評鑑', Z.gradeLabel(f), (f.grade === '優' || f.grade === '甲') ? 'good' : '') +
+      fact('床型', f.kinds) + fact('總床數', f.total + ' 床') +
+      fact('含管路床數', f.tube ? f.tube + ' 床' : '未標示', f.tube ? 'good' : '') +
+      fact('上月底收容', f.cur + ' 人') +
+      fact('推估空位', v === -1 ? '停業中' : v + ' 床', v > 0 ? 'good' : '');
+  } else if (f.src === 'ltc') {
+    facts = fact('許可床數', f.permit + ' 床') + fact('開放床數', f.open + ' 床') + fact('政府評鑑', '') + fact('目前空床', '');
+  } else {
+    facts = fact('護理之家評鑑', f.evalResult || '合格', 'good') + fact('合格效期至', Z.rocDate(f.evalTo)) + fact('機構代碼', f.code) + fact('床位數', '');
+  }
+  var missing = [['照護服務細項', '失智、安寧、氣切等能否照顧'], ['每月費用與耗材', '基本月費、尿布、管路更換等價格'], ['入住須知與規定', '需備文件、保證金、暫不收住條件'], ['環境照片', '房間、餐廳、活動區、浴室']];
+  if (f.src !== 'elder') missing.unshift(['目前空床', '機構登入後可即時更新']);
+  if (!f.addr) missing.unshift(['地址與電話', '公開名單未列出，待補']);
+  var on = Z.inCompare(f.id);
+  root.innerHTML =
+    '<div class="photo-ph" style="margin-bottom:20px"><span>機構尚未上傳環境照片</span></div>' +
+    '<div class="cols">' +
+      '<div class="main">' +
+        '<section class="card stack">' +
+          '<div class="row">' + Z.typeBadge(f) + Z.vacBadge(f) + '</div>' +
+          '<h1 style="font-size:28px">' + esc(f.name) + '</h1>' +
+          '<span class="muted">' + esc(Z.addrLabel(f)) + '・' + esc(f.phone || '電話待補') + '</span>' +
+          '<div class="grid-facts" style="padding-top:6px">' + facts + '</div>' +
+          (f.src === 'elder' ? '<span class="muted small">' + esc('床位：' + f.bedsText) + '</span>' : '') +
+          '<span class="muted small">資料來源：' + esc(Z.source(f)) + (f.src === 'elder' ? '。收容人數為上月底概況，實際空床請洽機構。' : '') + '</span>' +
+          (f.note ? '<div class="notice warn">名冊註記：' + esc(f.note) + '，期間內暫不收住。</div>' : '') +
+        '</section>' +
+        '<section class="card stack"><h2 style="font-size:20px">機構還沒填寫的資訊</h2><div class="grid-facts">' +
+          missing.map(function (m) { return '<div class="missing stack" style="gap:4px"><b>' + m[0] + '</b><span class="muted small">' + m[1] + '</span></div>'; }).join('') +
+        '</div></section>' +
+        '<section class="card stack"><h2 style="font-size:20px">家屬心得</h2><p class="muted" style="margin:0">目前還沒有家屬心得。參觀或入住後，可以在「我的預約」留下第一則心得。</p></section>' +
+        '<section class="card row notice info" style="justify-content:space-between; gap:12px"><span>您是這家機構的工作人員嗎？登入後可以更新空床、照片、費用與入住規定。</span><a class="btn btn-dark" href="facility-login.html">機構登入／認領</a></section>' +
+      '</div>' +
+      '<aside class="aside-right">' +
+        '<section class="card stack" style="border:2px solid var(--brand)">' +
+          '<h2 style="font-size:18px">聯絡這家機構</h2>' +
+          (f.phone ? '<a href="tel:' + esc(f.phone.split('、')[0]) + '" style="font-size:18px; font-weight:700">' + esc(f.phone) + '</a>' : '<span class="muted">電話待補</span>') +
+          '<p class="muted small" style="margin:0">機構還沒提供收費資訊，詢問時可以請機構回覆月費、耗材價格與目前空床。</p>' +
+          '<a class="btn btn-primary btn-lg btn-block" href="booking.html?id=' + f.id + '">預約參觀 / 詢問空床</a>' +
+          '<button type="button" class="btn btn-block' + (on ? ' on' : '') + '" data-cmp="' + f.id + '" aria-pressed="' + on + '">' + (on ? '✓ 已加入比較' : '＋ 加入比較') + '</button>' +
+          '<a class="small" style="align-self:center" href="compare.html">前往比較清單（已選 <span data-compare-count>0</span> 間）</a>' +
+        '</section>' +
+        '<section class="card stack"><h2 style="font-size:16px">位置</h2>' +
+          (f.addr ? '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(f.addr) + '">在 Google 地圖開啟</a>' : '') +
+          '<span class="muted small">' + esc(Z.addrLabel(f)) + '</span></section>' +
+      '</aside>' +
+    '</div>';
+  Z.bindCompareButtons(root, Z.updateCompareCount);
+  Z.updateCompareCount();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>編輯機構資訊｜找住速</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="admin">
+  <nav class="admin-nav" aria-label="後台選單">
+    <div style="padding:0 10px 14px"><div class="small" style="color:#A9B4B0">機構管理後台 <span class="demo-tag">展示</span></div><b>示範機構</b></div>
+    <a href="facility-home.html">總覽</a>
+    <a href="facility-edit.html" aria-current="page">機構資訊</a>
+    <a href="results.html">預覽家屬端</a>
+    <a href="index.html" style="margin-top:auto">登出</a>
+  </nav>
+  <main id="main" class="admin-main">
+    <div class="row" style="justify-content:space-between"><h1 style="font-size:28px">編輯機構資訊</h1><button class="btn btn-primary" type="button" id="submit">送出審核</button></div>
+    <div class="notice info">照片、介紹與規定送出後由平台審核，約 1 個工作天上線。（展示版本不會真的送出）</div>
+    <section class="card stack">
+      <h2 style="font-size:19px">環境照片</h2>
+      <label class="field">上傳照片（可多選）<input type="file" accept="image/*" multiple id="photos"></label>
+      <div id="preview" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap:10px"></div>
+    </section>
+    <section class="card stack">
+      <label class="field" style="font-size:19px; font-weight:700">機構介紹<textarea class="input" rows="5" placeholder="例如：位置、護理人力、特色活動"></textarea></label>
+    </section>
+    <section class="card stack">
+      <h2 style="font-size:19px">可提供的照護服務 <span class="muted small" style="font-weight:400">會用於家屬的篩選條件</span></h2>
+      <div class="row" id="svc"></div>
+    </section>
+    <section class="card stack">
+      <div class="row" style="justify-content:space-between"><h2 style="font-size:19px">入住規定與要求</h2><button class="btn" type="button" id="addRule">＋ 新增規定</button></div>
+      <div id="rules" class="stack"></div>
+    </section>
+    <section class="card stack">
+      <h2 style="font-size:19px">費用與耗材價格</h2>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:14px">
+        <label class="field">基本月費（雙人房）<input class="input" inputmode="numeric" placeholder="NT$"></label>
+        <label class="field">基本月費（單人房）<input class="input" inputmode="numeric" placeholder="NT$"></label>
+        <label class="field">尿布（每片）<input class="input" inputmode="numeric" placeholder="NT$"></label>
+        <label class="field">鼻胃管更換（每次）<input class="input" inputmode="numeric" placeholder="NT$"></label>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var svc = ['24 小時護理', '鼻胃管', '尿管', '氣切', '社區安寧', '失智專區', '復健課程', '營養師配餐'];
+  var sb = document.getElementById('svc');
+  sb.innerHTML = svc.map(function (s) { return '<button type="button" class="chip" aria-pressed="false">' + s + '</button>'; }).join('');
+  sb.addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); });
+  var rules = document.getElementById('rules');
+  function addRule(t, d) {
+    var div = document.createElement('div'); div.className = 'row';
+    div.innerHTML = '<input class="input" style="flex:1 1 140px" placeholder="項目，例如：入住文件" value="' + (t || '') + '"><input class="input" style="flex:3 1 260px" placeholder="內容" value="' + (d || '') + '"><button class="btn" type="button">刪除</button>';
+    div.querySelector('button').addEventListener('click', function () { div.remove(); });
+    rules.appendChild(div);
+  }
+  addRule('入住文件', ''); addRule('保證金', ''); addRule('暫不收住', '');
+  document.getElementById('addRule').addEventListener('click', function () { addRule(); });
+  document.getElementById('photos').addEventListener('change', function (e) {
+    var pv = document.getElementById('preview'); pv.innerHTML = '';
+    Array.prototype.forEach.call(e.target.files, function (file) {
+      var img = document.createElement('img'); img.alt = file.name; img.style.cssText = 'width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px';
+      img.src = URL.createObjectURL(file); pv.appendChild(img);
+    });
+  });
+  document.getElementById('submit').addEventListener('click', function () { alert('展示版本：已模擬送出審核。'); location.href = 'facility-home.html'; });
+})();
+</script>
+</body>
+</html>

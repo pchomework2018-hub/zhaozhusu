@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>預約參觀｜找住速</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="site-header" data-active="find"></header>
+<main id="main" class="wrap page stack" style="gap:18px">
+  <a class="small" id="back" href="results.html">← 回到機構詳情</a>
+  <h1 id="title" style="font-size:28px">預約參觀 / 詢問空床</h1>
+  <div class="notice warn">展示版本：送出後資料只會存在你的瀏覽器，不會真的傳給機構。正式上線需要接上後端與簡訊驗證。</div>
+  <div class="cols">
+    <form id="form" class="main card stack" style="gap:20px" novalidate>
+      <fieldset class="stack" style="gap:8px">
+        <legend>想要</legend>
+        <div class="row">
+          <label class="check"><input type="radio" name="kind" value="參觀" checked>預約參觀</label>
+          <label class="check"><input type="radio" name="kind" value="詢床">詢問空床</label>
+        </div>
+      </fieldset>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:16px">
+        <label class="field">日期<input class="input" type="date" name="date" required><span class="error" data-err="date" hidden>請選擇日期</span></label>
+        <label class="field" id="timeField">時段
+          <select class="input" name="time"><option>09:30</option><option selected>10:30</option><option>11:00</option><option>14:00</option><option>15:00</option><option>16:30</option></select>
+        </label>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:16px">
+        <label class="field">聯絡人姓名<input class="input" name="name" autocomplete="name" required placeholder="例如：王小明"><span class="error" data-err="name" hidden>請填寫姓名</span></label>
+        <label class="field">手機號碼<input class="input" name="phone" type="tel" autocomplete="tel" required placeholder="09xx-xxx-xxx"><span class="error" data-err="phone" hidden>請填寫 09 開頭的 10 碼手機號碼</span></label>
+        <label class="field">與長輩的關係<select class="input" name="rel"><option>子女</option><option>配偶</option><option>其他親屬</option></select></label>
+      </div>
+      <label class="field">想先詢問的問題（選填）<textarea class="input" name="note" placeholder="例如：可以收鼻胃管嗎？目前月費多少？"></textarea></label>
+      <label class="check" style="align-items:flex-start"><input type="checkbox" name="agree" style="margin-top:4px">我同意將上述資料提供給此機構，用於安排參觀與床位諮詢。</label>
+      <span class="error" data-err="agree" hidden>請勾選同意後再送出</span>
+      <div class="row" style="justify-content:flex-end">
+        <a class="btn btn-lg" id="cancel" href="results.html">取消</a>
+        <button class="btn btn-primary btn-lg" type="submit" id="submit">送出預約</button>
+      </div>
+    </form>
+    <aside class="aside-right" id="side"></aside>
+  </div>
+</main>
+<footer class="site-footer"></footer>
+<script src="assets/facilities.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var Z = window.ZZS, esc = Z.esc;
+  var f = Z.get(Z.qs('id'));
+  var form = document.getElementById('form');
+  if (!f) {
+    form.innerHTML = '<p style="margin:0">請先從機構詳情頁按「預約參觀」，才知道要聯絡哪一間機構。</p><a class="btn btn-primary" style="align-self:flex-start" href="results.html">去找機構</a>';
+    return;
+  }
+  document.title = '聯絡 ' + f.name + '｜找住速';
+  document.getElementById('title').textContent = '聯絡 ' + f.name;
+  document.getElementById('back').href = 'detail.html?id=' + f.id;
+  document.getElementById('cancel').href = 'detail.html?id=' + f.id;
+  var survey = {}; try { survey = JSON.parse(localStorage.getItem('zzs-survey')) || {}; } catch (e) {}
+  document.getElementById('side').innerHTML =
+    '<section class="card stack"><div class="row">' + Z.typeBadge(f) + Z.vacBadge(f) + '</div><b style="font-size:17px">' + esc(f.name) + '</b><span class="muted small">' + esc(Z.addrLabel(f)) + '</span>' + (f.phone ? '<span class="small">電話：' + esc(f.phone) + '</span>' : '') + '</section>' +
+    '<section class="card stack notice brand"><b>會一併提供給機構的資訊</b><span class="small">' + esc((survey.labels && survey.labels.length) ? survey.labels.join('、') : '尚未填寫需求表單') + (survey.date ? '・預計 ' + esc(survey.date) + ' 入住' : '') + '</span><a class="small" href="survey.html">修改</a></section>';
+  var d = new Date(); d.setDate(d.getDate() + 1); form.date.min = d.toISOString().slice(0, 10);
+  form.addEventListener('change', function () {
+    var visit = form.kind.value === '參觀';
+    document.getElementById('timeField').hidden = !visit;
+    document.getElementById('submit').textContent = visit ? '送出預約' : '送出詢問';
+  });
+  function showErr(k, show) { form.querySelector('[data-err="' + k + '"]').hidden = !show; }
+  form.addEventListener('input', function (e) { if (e.target.name) showErr(e.target.name, false); });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var ok = true;
+    if (!form.date.value) { showErr('date', true); ok = false; }
+    if (!form.elements['name'].value.trim()) { showErr('name', true); ok = false; }
+    if (!/^09\d{2}-?\d{3}-?\d{3}$/.test(form.phone.value.trim())) { showErr('phone', true); ok = false; }
+    if (!form.agree.checked) { showErr('agree', true); ok = false; }
+    if (!ok) return;
+    Z.addBooking({ key: Date.now().toString(36), id: f.id, name: f.name, kind: form.kind.value, date: form.date.value, time: form.kind.value === '參觀' ? form.time.value : '', status: 'sent', created: new Date().toISOString() });
+    location.href = 'tracker.html?new=1';
+  });
+})();
+</script>
+</body>
+</html>
