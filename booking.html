@@ -48,7 +48,7 @@
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
-(function () {
+ZZS.ready(function () {
   var Z = window.ZZS, esc = Z.esc;
   var f = Z.get(Z.qs('id'));
   var form = document.getElementById('form');
@@ -83,7 +83,7 @@
     Z.addBooking({ key: Date.now().toString(36), id: f.id, name: f.name, kind: form.kind.value, date: form.date.value, time: form.kind.value === '參觀' ? form.time.value : '', status: 'sent', created: new Date().toISOString() });
     location.href = 'tracker.html?new=1';
   });
-})();
+});
 </script>
 </body>
 </html>

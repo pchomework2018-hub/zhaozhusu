@@ -2,7 +2,73 @@
 (function () {
   'use strict';
   var Z = window.ZZS = {};
-  var DATA = window.FACILITIES || [];
+  var BACKUP = window.FACILITIES || [];
+  var DATA = [];
+
+  /* ---- 從 Google 試算表讀取機構資料（失敗時用 facilities.js 的備份） ---- */
+  var HEAD = {
+    '編號': 'id', '機構名稱': 'name', '機構類型': 'type', '床型': 'kinds', '行政區': 'area', '地址': 'addr',
+    '電話': 'phone', '床位說明': 'bedsText', '總床數': 'total', '管路床數': 'tube', '上月底收容人數': 'cur',
+    '評鑑等級': 'grade', '停業註記': 'note', '許可床數': 'permit', '開放床數': 'open',
+    '護理之家評鑑結果': 'evalResult', '評鑑效期至': 'evalTo', '機構代碼': 'code'
+  };
+  var NUM = { total: 1, tube: 1, cur: 1, permit: 1, open: 1 };
+  var SRC = { '老人福利機構': 'elder', '住宿式長照機構': 'ltc', '一般護理之家': 'nh' };
+
+  function parseCSV(text) {
+    var rows = [], row = [], cell = '', q = false;
+    text = text.replace(/^﻿/, '');
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  function fromSheet(text) {
+    var rows = parseCSV(text);
+    var keys = (rows.shift() || []).map(function (h) { h = h.trim(); return HEAD[h] || h; });
+    if (keys.indexOf('id') < 0 || keys.indexOf('name') < 0) throw new Error('試算表第一列找不到「編號」「機構名稱」欄');
+    var list = [];
+    rows.forEach(function (r) {
+      var f = {};
+      keys.forEach(function (k, i) {
+        var v = (r[i] == null ? '' : String(r[i])).trim();
+        if (NUM[k]) v = v === '' ? 0 : (Number(v.replace(/,/g, '')) || 0);
+        f[k] = v;
+      });
+      if (!f.id || !f.name) return; // 跳過空白列
+      f.src = SRC[f.type] || 'nh';
+      list.push(f);
+    });
+    if (!list.length) throw new Error('試算表沒有任何機構資料');
+    return list;
+  }
+  function loadData() {
+    var url = window.SHEET_CSV_URL;
+    if (!url) return Promise.resolve(BACKUP);
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 10000);
+    return fetch(url, { cache: 'no-store', signal: ctrl && ctrl.signal })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(fromSheet)
+      .catch(function (e) { console.warn('[找住速] 讀取 Google 試算表失敗，改用備份資料：', e); return BACKUP; })
+      .then(function (list) { clearTimeout(timer); return list; });
+  }
+  var readyP = loadData().then(function (list) {
+    DATA = list; window.FACILITIES = list;
+    if (document.readyState === 'loading') return new Promise(function (res) { document.addEventListener('DOMContentLoaded', res); });
+  }).then(function () { Z.updateCompareCount(); });
+  /* 頁面程式用 ZZS.ready(function () { ... }) 等資料讀好再執行 */
+  Z.ready = function (fn) { readyP.then(fn).catch(function (e) { console.error(e); }); };
 
   Z.esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {

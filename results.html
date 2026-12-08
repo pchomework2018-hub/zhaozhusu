@@ -64,7 +64,7 @@
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
-(function () {
+ZZS.ready(function () {
   var Z = window.ZZS, PER = 12, page = 1;
   var form = document.getElementById('filters');
   var areaSel = document.getElementById('area');
@@ -128,7 +128,7 @@
   });
   Z.bindCompareButtons(document.getElementById('list'));
   render();
-})();
+});
 </script>
 </body>
 </html>

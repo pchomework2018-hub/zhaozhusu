@@ -25,6 +25,21 @@
 
 共用樣式 `styles.css`、共用程式 `app.js`、機構資料 `facilities.js`，原始資料表 `tainan_facilities.csv`。所有檔案都放在同一層，沒有子資料夾，上傳時直接全選拖曳即可。
 
+## 用 Google 試算表編輯機構資料
+
+網站開啟時會讀取 Google 試算表，編輯試算表後約 5 分鐘網站就會更新，不用改程式、不用重新上傳。
+
+1. 開啟 <https://sheets.new> 建立空白試算表 →「檔案」→「匯入」→「上傳」，選 `找住速機構資料.xlsx` →「取代試算表」→「匯入資料」。
+2. 「檔案」→「共用」→「發布到網路」→ 左邊選 **機構資料**、右邊選 **逗號分隔值 (.csv)** →「發布」，複製產生的連結。
+3. 打開 `facilities.js`，把連結貼進最上面的 `window.SHEET_CSV_URL = '';` 引號中間，例如：
+   `window.SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?gid=0&single=true&output=csv';`
+4. 把 `facilities.js`、`app.js` 和 7 個頁面上傳到 GitHub（只需要做這一次）。
+
+注意：
+- 試算表第一列的欄位名稱不要改；「機構類型」只能是 老人福利機構／住宿式長照機構／一般護理之家。
+- 發布到網路的內容任何人都看得到（本來就是公開名冊，沒問題，但不要在這份試算表放私人資料）。
+- 試算表讀不到時（網路問題、取消發布），網站會自動改用 `facilities.js` 裡的備份資料。
+
 ## 展示版本的限制
 
 - 比較清單和預約只存在使用者自己的瀏覽器（localStorage），**不會真的傳給機構**。

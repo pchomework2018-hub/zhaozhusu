@@ -71,7 +71,7 @@
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
-(function () {
+ZZS.ready(function () {
   var Z = window.ZZS;
   var conds = [['walk', '能自己走動'], ['wheel', '坐輪椅'], ['bed', '長期臥床'], ['dementia', '失智'], ['ng', '鼻胃管'], ['uc', '尿管'], ['trach', '氣切'], ['hospice', '需安寧']];
   var box = document.getElementById('conds');
@@ -86,7 +86,7 @@
     var needTube = ['ng', 'uc', 'trach'].some(function (k) { return box.querySelector('[data-k="' + k + '"]').getAttribute('aria-pressed') === 'true'; });
     document.getElementById('q-tube').value = needTube ? '1' : '';
   });
-})();
+});
 </script>
 </body>
 </html>

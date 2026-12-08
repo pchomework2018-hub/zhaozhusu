@@ -17,7 +17,7 @@
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
-(function () {
+ZZS.ready(function () {
   var Z = window.ZZS, esc = Z.esc;
   if (document.referrer.indexOf('results.html') >= 0) document.getElementById('back').href = document.referrer;
   var f = Z.get(Z.qs('id'));
@@ -80,7 +80,7 @@
     '</div>';
   Z.bindCompareButtons(root, Z.updateCompareCount);
   Z.updateCompareCount();
-})();
+});
 </script>
 </body>
 </html>

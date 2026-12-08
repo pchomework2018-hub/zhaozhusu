@@ -62,7 +62,7 @@
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
-(function () {
+ZZS.ready(function () {
   var Z = window.ZZS;
   var conds = [['walk', '能自己走動'], ['wheel', '需要輪椅'], ['bed', '長期臥床'], ['dementia', '失智症狀'], ['ng', '鼻胃管'], ['uc', '尿管'], ['trach', '氣切'], ['hospice', '需要安寧照護']];
   var saved = {}; try { saved = JSON.parse(localStorage.getItem('zzs-survey')) || {}; } catch (e) {}
@@ -79,7 +79,7 @@
     var labels = Array.prototype.map.call(box.querySelectorAll('[aria-pressed="true"]'), function (b) { return b.textContent; });
     try { localStorage.setItem('zzs-survey', JSON.stringify({ conds: picked, labels: labels, note: document.getElementById('note').value, date: document.getElementById('date').value })); } catch (e) {}
   });
-})();
+});
 </script>
 </body>
 </html>

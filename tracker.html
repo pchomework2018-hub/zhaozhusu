@@ -19,7 +19,7 @@
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
-(function () {
+ZZS.ready(function () {
   var Z = window.ZZS, esc = Z.esc;
   document.getElementById('sent').hidden = Z.qs('new') !== '1';
   function render() {
@@ -41,7 +41,7 @@
     if (confirm('確定要取消這筆預約嗎？')) { Z.removeBooking(b.getAttribute('data-del')); render(); }
   });
   render();
-})();
+});
 </script>
 </body>
 </html>

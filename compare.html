@@ -25,7 +25,7 @@
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
-(function () {
+ZZS.ready(function () {
   var Z = window.ZZS, esc = Z.esc;
   var shared = Z.qs('ids');
   if (shared) Z.setCompare(shared.split(','));
@@ -83,7 +83,7 @@
     else { prompt('複製這個連結傳給家人：', url); }
   });
   render();
-})();
+});
 </script>
 </body>
 </html>
