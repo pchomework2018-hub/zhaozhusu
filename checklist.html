@@ -49,7 +49,7 @@ ZZS.ready(function () {
               return '<label><input type="radio" name="i-' + it[0] + '" value="' + o[0] + '"' + (d.items[it[0]] === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>';
             }).join('') + '</div></div>';
         }).join('') +
-        '<label class="field small" style="margin-top:8px">補充紀錄（選填）<textarea class="input" name="n-' + si + '" rows="2" placeholder="例如：夜班 1 位照服員顧 15 位住民">' + esc(d.notes[si] || '') + '</textarea></label>' +
+        '<label class="field small" style="margin-top:8px">補充紀錄（選填）<textarea class="input" name="n-' + si + '" rows="2">' + esc(d.notes[si] || '') + '</textarea></label>' +
       '</section>';
     }).join('') +
     '<div class="row no-print" style="justify-content:space-between">' +
