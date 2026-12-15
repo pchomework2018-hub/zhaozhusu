@@ -23,9 +23,9 @@
         </div>
       </fieldset>
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:16px">
-        <label class="field">日期<input class="input" type="date" name="date" required><span class="error" data-err="date" hidden>請選擇日期</span></label>
+        <label class="field"><span id="dateLabel">參觀日期</span><input class="input" type="date" name="date" required><span class="error" data-err="date" hidden>請選擇日期</span></label>
         <label class="field" id="timeField">時段
-          <select class="input" name="time"><option>09:30</option><option selected>10:30</option><option>11:00</option><option>14:00</option><option>15:00</option><option>16:30</option></select>
+          <select class="input" name="time"><option selected>10:00</option><option>11:00</option><option>14:00</option><option>15:00</option><option>16:00</option></select>
         </label>
       </div>
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:16px">
@@ -69,8 +69,9 @@ ZZS.ready(function () {
     var visit = form.kind.value === '參觀';
     document.getElementById('timeField').hidden = !visit;
     document.getElementById('submit').textContent = visit ? '送出預約' : '送出詢問';
+    document.getElementById('dateLabel').textContent = visit ? '參觀日期' : '預計入住日期';
   });
-  function showErr(k, show) { form.querySelector('[data-err="' + k + '"]').hidden = !show; }
+  function showErr(k, show) { var el = form.querySelector('[data-err="' + k + '"]'); if (el) el.hidden = !show; }
   form.addEventListener('input', function (e) { if (e.target.name) showErr(e.target.name, false); });
   form.addEventListener('submit', function (e) {
     e.preventDefault();

@@ -17,6 +17,14 @@
       <span class="badge b-warn" style="align-self:flex-start">長輩即將出院？不用再一間間打電話</span>
       <h1>幫長輩找到<br>有空位、照顧得來的機構</h1>
       <p class="muted" style="font-size:18px; margin:0; max-width:540px">收錄臺南市 156 間住宿型機構：老人福利機構、住宿式長照機構與一般護理之家。依地區與照顧需求篩選，床位、評鑑一次比較。</p>
+      <form class="search-bar" id="kw" action="results.html" role="search">
+        <label class="sr-only" for="kw-q">輸入機構名稱、地址或行政區</label>
+        <div class="search-wrap">
+          <input class="input" id="kw-q" name="q" type="search" autocomplete="off" placeholder="輸入機構名稱、地址或行政區，例如：永康、天壇" aria-autocomplete="list" aria-controls="kw-list" aria-expanded="false">
+          <ul class="suggest" id="kw-list" role="listbox" hidden></ul>
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit">搜尋</button>
+      </form>
       <div class="row" style="padding-top:8px">
         <a class="btn btn-dark btn-lg" href="survey.html">填寫完整需求表單 →</a>
         <a class="btn btn-lg" href="results.html">直接看全部機構</a>
@@ -82,6 +90,39 @@ ZZS.ready(function () {
   });
   var sel = document.getElementById('q-area');
   Z.areas().forEach(function (a) { var o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); });
+  /* 關鍵字快速搜尋：邊打邊列出符合的機構 */
+  var kw = document.getElementById('kw-q'), sug = document.getElementById('kw-list'), idx = -1, hits = [];
+  function match(q) {
+    q = q.trim(); if (!q) return [];
+    return Z.all().filter(function (f) { return (f.name + (f.addr || '') + (f.area || '')).indexOf(q) >= 0; }).slice(0, 6);
+  }
+  function close() { sug.hidden = true; kw.setAttribute('aria-expanded', 'false'); idx = -1; }
+  function draw() {
+    hits = match(kw.value);
+    if (!hits.length) { close(); return; }
+    sug.innerHTML = hits.map(function (f, i) {
+      return '<li role="option" id="kw-o' + i + '" aria-selected="' + (i === idx) + '"><a href="detail.html?id=' + Z.esc(f.id) + '"><b>' + Z.esc(f.name) + '</b><span class="small muted">' + Z.esc(Z.addrLabel(f)) + '</span></a></li>';
+    }).join('') + '<li class="all"><a href="results.html?q=' + encodeURIComponent(kw.value.trim()) + '">看全部符合「' + Z.esc(kw.value.trim()) + '」的機構 →</a></li>';
+    sug.hidden = false; kw.setAttribute('aria-expanded', 'true');
+  }
+  kw.addEventListener('input', function () { idx = -1; draw(); });
+  kw.addEventListener('focus', draw);
+  kw.addEventListener('keydown', function (e) {
+    if (sug.hidden) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      idx = e.key === 'ArrowDown' ? Math.min(idx + 1, hits.length - 1) : Math.max(idx - 1, -1);
+      draw();
+      if (idx >= 0) kw.setAttribute('aria-activedescendant', 'kw-o' + idx); else kw.removeAttribute('aria-activedescendant');
+    } else if (e.key === 'Enter' && idx >= 0) {
+      e.preventDefault(); location.href = 'detail.html?id=' + hits[idx].id;
+    } else if (e.key === 'Escape') close();
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.search-wrap')) close(); });
+  document.getElementById('kw').addEventListener('submit', function (e) {
+    if (!kw.value.trim()) { e.preventDefault(); kw.focus(); }
+  });
+
   document.getElementById('quick').addEventListener('submit', function () {
     var needTube = ['ng', 'uc', 'trach'].some(function (k) { return box.querySelector('[data-k="' + k + '"]').getAttribute('aria-pressed') === 'true'; });
     document.getElementById('q-tube').value = needTube ? '1' : '';

@@ -152,8 +152,14 @@
   };
   Z.setCompare = function (ids) { save('zzs-compare', ids.filter(Z.get).slice(0, Z.MAX_COMPARE)); Z.updateCompareCount(); Z.toast('比較清單已更新'); };
   Z.bookings = function () { return load('zzs-bookings', []); };
-  Z.addBooking = function (b) { var l = Z.bookings(); l.unshift(b); save('zzs-bookings', l); Z.toastNext('預約已送出'); };
-  Z.removeBooking = function (key) { save('zzs-bookings', Z.bookings().filter(function (b) { return b.key !== key; })); Z.updateCompareCount(); Z.toast('預約已取消'); };
+  Z.isInquiry = function (b) { return b && b.kind === '詢床'; };
+  Z.kindLabel = function (b) { return Z.isInquiry(b) ? '詢問空床' : '預約參觀'; };
+  Z.addBooking = function (b) { var l = Z.bookings(); l.unshift(b); save('zzs-bookings', l); Z.toastNext(Z.isInquiry(b) ? '詢問已送出' : '預約已送出'); };
+  Z.removeBooking = function (key) {
+    var all = Z.bookings(), gone = all.filter(function (b) { return b.key === key; })[0];
+    save('zzs-bookings', all.filter(function (b) { return b.key !== key; })); Z.updateCompareCount();
+    Z.toast(Z.isInquiry(gone) ? '詢問已取消' : '預約已取消');
+  };
   Z.checkIds = function () {
     var ids = [];
     try {
@@ -347,7 +353,7 @@
 
   /* ---- 頁首頁尾 ---- */
   var LOGO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V8"/><path d="M3 14h18v4"/><path d="M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg>';
-  var REC_TABS = [['bookings', '我的預約'], ['checks', '參觀檢核表'], ['recent', '最近瀏覽'], ['compare', '比較清單']];
+  var REC_TABS = [['bookings', '預約與詢問'], ['checks', '參觀檢核表'], ['recent', '最近瀏覽'], ['compare', '比較清單']];
   Z.REC_TABS = REC_TABS;
   function header(active) {
     var links = [['survey.html', '找機構', 'find'], ['compare.html', '比較清單', 'compare'], ['tracker.html', '我的紀錄', 'tracker']];
@@ -358,7 +364,7 @@
         if (l[2] !== 'tracker') return a;
         return '<div class="nav-menu">' + a.replace('>我的紀錄<', ' aria-haspopup="true">我的紀錄<span class="caret" aria-hidden="true"></span><') +
           '<div class="nav-drop"><div class="nav-drop-in">' + REC_TABS.map(function (t) {
-            return '<a href="tracker.html#sec-' + t[0] + '" data-rec="' + t[0] + '"><span>' + t[1] + '</span><span class="cnt" data-rec-count="' + t[0] + '">0</span></a>';
+            return '<a href="tracker.html?tab=' + t[0] + '" data-rec="' + t[0] + '"><span>' + t[1] + '</span><span class="cnt" data-rec-count="' + t[0] + '">0</span></a>';
           }).join('') + '</div></div></div>';
       }).join('') + '</nav>' +
       '<a class="btn" href="facility-login.html">機構登入</a></div>';

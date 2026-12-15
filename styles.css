@@ -18,6 +18,7 @@
   --radius: 14px;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; }
 a { color: var(--brand); }
@@ -65,6 +66,8 @@ h1, h2, h3 { margin: 0; line-height: 1.35; }
 .rec-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; color: var(--ink); text-decoration: none; font-size: 15px; }
 .rec-tabs a:hover { border-color: var(--brand); color: var(--brand-dark); }
 .rec-tabs a.is-empty { color: var(--muted); }
+.rec-tabs a[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+.rec-tabs a[aria-current="page"] .cnt { background: #fff; color: var(--brand-dark); }
 [id^="sec-"], #transfer { scroll-margin-top: 70px; }
 
 .site-footer { border-top: 1px solid var(--line); background: #fff; margin-top: 48px; }
@@ -203,6 +206,16 @@ td.na { background: #FAFAF8; color: #8A9490; }
 .req { color: #B3261E; margin-left: 3px; font-weight: 700; }
 .tips { margin: 0; padding-left: 18px; }
 .rate-label { font-size: 15px; font-weight: 400; color: var(--ink-2); margin-bottom: 0; }
+/* ---- 首頁關鍵字搜尋 ---- */
+.search-bar { display: flex; gap: 10px; max-width: 560px; padding-top: 6px; }
+.search-wrap { position: relative; flex: 1; min-width: 0; }
+.search-wrap .input { width: 100%; min-height: 52px; font-size: 17px; border-width: 2px; }
+.suggest { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(23,34,43,.12); }
+.suggest a { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.suggest li[aria-selected="true"] a, .suggest a:hover { background: var(--brand-soft); }
+.suggest .all a { color: var(--brand); font-weight: 500; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
+@media (max-width: 640px) { .search-bar .btn { padding: 0 16px; } }
+
 /* ---- 讀取中 ---- */
 .spinner { width: 20px; height: 20px; border: 3px solid var(--brand-soft); border-top-color: var(--brand); border-radius: 50%; animation: zzs-spin .8s linear infinite; flex: none; }
 @keyframes zzs-spin { to { transform: rotate(360deg); } }

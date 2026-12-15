@@ -12,13 +12,13 @@
 <main id="main" class="wrap page stack" style="gap:22px">
   <div class="stack" style="gap:6px">
     <h1 style="font-size:28px">我的紀錄</h1>
-    <p class="muted" style="margin:0">預約、檢核表、比較清單和瀏覽過的機構，都會保存在這台裝置的瀏覽器裡，關掉網頁再打開也還在。想換手機或電腦看，請用最下面的「轉移到其他裝置」。</p>
+    <p class="muted" style="margin:0">預約、檢核表、比較清單和瀏覽過的機構，都會保存在這台裝置的瀏覽器裡，關掉網頁再打開也還在。想換手機或電腦看，請用「備份與轉移」。</p>
   </div>
   <nav class="rec-tabs" aria-label="紀錄分類" id="recTabs"></nav>
   <div class="notice brand" id="sent" hidden>已送出！（展示版本：資料只存在這台裝置的瀏覽器，不會真的傳給機構。）</div>
   <div class="notice brand" id="imported" hidden></div>
 
-  <section class="stack" style="gap:10px" id="sec-bookings"><h2 style="font-size:21px">我的預約</h2><div id="bookings"></div></section>
+  <section class="stack" style="gap:10px" id="sec-bookings"><h2 style="font-size:21px">預約與詢問</h2><div id="bookings"></div></section>
   <section class="stack" style="gap:10px" id="sec-checks"><h2 style="font-size:21px">參觀檢核表</h2><div id="checks"></div></section>
   <section class="stack" style="gap:10px" id="sec-recent">
     <div class="row" style="justify-content:space-between"><h2 style="font-size:21px">最近瀏覽</h2><button type="button" class="btn" id="clearRecent" hidden>清除瀏覽紀錄</button></div>
@@ -26,7 +26,7 @@
   </section>
   <section class="stack" style="gap:10px" id="sec-compare"><h2 style="font-size:21px">比較清單</h2><div id="compare"></div></section>
 
-  <section class="card stack" style="gap:12px" id="transfer">
+  <section class="card stack" style="gap:12px" id="sec-transfer">
     <h2 style="font-size:21px">轉移到其他裝置／備份</h2>
     <p class="small muted" style="margin:0">紀錄只存在這台裝置。以下情況會看不到：換手機或電腦、改用別的瀏覽器、用無痕模式、清除瀏覽器資料。iPhone 的 Safari 如果超過 7 天沒打開本站，也可能被自動清除。</p>
     <p class="small" style="margin:0">按下按鈕會產生一個連結，用 LINE 或 Email 傳給自己，在另一台裝置打開就能把紀錄帶過去。這個連結也可以當作備份保存。</p>
@@ -45,20 +45,46 @@
 ZZS.ready(function () {
   var Z = window.ZZS, esc = Z.esc;
   document.getElementById('sent').hidden = Z.qs('new') !== '1';
-  document.getElementById('recTabs').innerHTML = Z.REC_TABS.map(function (t) {
-    return '<a href="#sec-' + t[0] + '" data-rec="' + t[0] + '">' + t[1] + '<span class="cnt" data-rec-count="' + t[0] + '">0</span></a>';
-  }).join('') + '<a href="#transfer" style="margin-left:auto">轉移到其他裝置</a>';
+  /* 分類分頁：tracker.html?tab=bookings／checks／recent／compare／transfer */
+  var TABS = Z.REC_TABS.concat([['transfer', '備份與轉移']]);
+  var NAMES = {}; TABS.forEach(function (t) { NAMES[t[0]] = t[1]; });
+  document.getElementById('recTabs').innerHTML = TABS.map(function (t) {
+    return '<a href="tracker.html?tab=' + t[0] + '" data-tab="' + t[0] + '"' + (t[0] !== 'transfer' ? ' data-rec="' + t[0] + '"' : ' style="margin-left:auto"') + '>' + t[1] +
+      (t[0] !== 'transfer' ? '<span class="cnt" data-rec-count="' + t[0] + '">0</span>' : '') + '</a>';
+  }).join('');
+  function currentTab() {
+    var t = Z.qs('tab');
+    if (!t) { var h = location.hash.match(/^#(?:sec-)?([a-z]+)$/); if (h) t = h[1]; } // 舊連結 #sec-checks 也能用
+    return NAMES[t] ? t : 'bookings';
+  }
+  function showTab(t) {
+    TABS.forEach(function (x) {
+      document.getElementById('sec-' + x[0]).hidden = x[0] !== t;
+      var a = document.querySelector('[data-tab="' + x[0] + '"]');
+      if (x[0] === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    document.getElementById('sent').hidden = !(t === 'bookings' && Z.qs('new') === '1');
+    document.title = NAMES[t] + '｜我的紀錄｜找住速';
+  }
+  document.getElementById('recTabs').addEventListener('click', function (e) {
+    var a = e.target.closest('[data-tab]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    var t = a.getAttribute('data-tab');
+    history.pushState(null, '', 'tracker.html?tab=' + t);
+    showTab(t); window.scrollTo({ top: 0 });
+  });
+  window.addEventListener('popstate', function () { showTab(currentTab()); });
   function link(id) { var f = Z.get(id); return f ? '<a href="detail.html?id=' + esc(id) + '" style="font-weight:700; color:var(--ink); text-decoration:none">' + esc(f.name) + '</a>' : esc(id); }
   function empty(text, btn) { return '<div class="card stack"><p class="muted" style="margin:0">' + text + '</p>' + (btn || '') + '</div>'; }
   function fmt(iso) { var d = new Date(iso); return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 
   function renderBookings() {
     var list = Z.bookings(), el = document.getElementById('bookings');
-    if (!list.length) { el.innerHTML = empty('還沒有任何預約。找到想參觀的機構後，在詳情頁按「預約參觀」。', '<a class="btn btn-primary" style="align-self:flex-start" href="results.html">去找機構</a>'); return; }
-    el.innerHTML = '<div class="table-wrap"><table style="min-width:860px"><thead><tr><th>機構</th><th>類型與時間</th><th>狀態</th><th><span class="sr-only">操作</span></th></tr></thead><tbody>' +
+    if (!list.length) { el.innerHTML = empty('還沒有任何預約或詢問。找到合適的機構後，在詳情頁按「預約參觀 / 詢問空床」。', '<a class="btn btn-primary" style="align-self:flex-start" href="results.html">去找機構</a>'); return; }
+    el.innerHTML = '<div class="table-wrap"><table style="min-width:860px"><thead><tr><th>機構</th><th>類型與日期</th><th>狀態</th><th><span class="sr-only">操作</span></th></tr></thead><tbody>' +
       list.map(function (b) {
         return '<tr><td>' + (Z.get(b.id) ? link(b.id) : esc(b.name)) + '</td>' +
-          '<td>' + esc(b.kind) + '・' + esc(b.date) + (b.time ? ' ' + esc(b.time) : '') + '</td>' +
+          '<td>' + esc(Z.kindLabel(b)) + '・' + (Z.isInquiry(b) ? '預計入住 ' : '') + esc(b.date) + (b.time ? ' ' + esc(b.time) : '') + '</td>' +
           '<td><span class="badge b-warn">已送出，等待機構回覆</span></td>' +
           '<td style="text-align:right; white-space:nowrap"><a class="btn" href="checklist.html?id=' + esc(b.id) + '">檢核表' + (Z.checkSummary(b.id) ? ' ✓' : '') + '</a> ' + (Z.reviewsOn() ? '<a class="btn" href="review.html?id=' + esc(b.id) + '">評價</a> ' : '') + '<button type="button" class="btn" data-del="' + esc(b.key) + '">取消</button></td></tr>';
       }).join('') + '</tbody></table></div>';
@@ -94,7 +120,7 @@ ZZS.ready(function () {
 
   document.getElementById('bookings').addEventListener('click', function (e) {
     var b = e.target.closest('[data-del]'); if (!b) return;
-    if (confirm('確定要取消這筆預約嗎？')) { Z.removeBooking(b.getAttribute('data-del')); renderBookings(); renderChecks(); }
+    if (confirm('確定要取消這筆紀錄嗎？')) { Z.removeBooking(b.getAttribute('data-del')); renderBookings(); renderChecks(); }
   });
   Z.bindCompareButtons(document.getElementById('recent'), renderCompare);
   document.getElementById('clearRecent').addEventListener('click', function () {
@@ -133,12 +159,10 @@ ZZS.ready(function () {
         renderAll();
       }
     }).catch(function () { alert('這個轉移連結無法讀取，可能複製時不完整。請重新產生一次。'); })
-      .then(function () { history.replaceState(null, '', location.pathname); });
+      .then(function () { history.replaceState(null, '', location.pathname + '?tab=bookings'); });
   }
   renderAll();
-  /* 從選單點進來（例如 #sec-checks），內容畫好後再捲到該區 */
-  var sec = location.hash.match(/^#(sec-[a-z]+|transfer)$/);
-  if (sec && document.getElementById(sec[1])) document.getElementById(sec[1]).scrollIntoView();
+  showTab(m ? 'bookings' : currentTab());
 });
 </script>
 </body>
