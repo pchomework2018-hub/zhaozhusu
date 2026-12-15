@@ -128,6 +128,7 @@ ZZS.ready(function () {
   });
   Z.bindCompareButtons(document.getElementById('list'));
   render();
+  Z.fetchReviewSummary().then(function (sum) { if (Object.keys(sum).length) { Z.reviewSummary = sum; render(); } });
 });
 </script>
 </body>

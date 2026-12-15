@@ -29,6 +29,8 @@ ZZS.ready(function () {
   var Z = window.ZZS, esc = Z.esc;
   var shared = Z.qs('ids');
   if (shared) Z.setCompare(shared.split(','));
+  var summary = {};
+  Z.fetchReviewSummary().then(function (s) { summary = s; render(); });
   function render() {
     var ids = Z.compareList(), facs = ids.map(Z.get);
     document.getElementById('title').textContent = facs.length ? '比較 ' + facs.length + ' 間機構' : '比較清單';
@@ -47,23 +49,26 @@ ZZS.ready(function () {
       ['床位', facs.map(function (f) { return Z.bedsLabel(f); })],
       ['含管路床數', facs.map(function (f) { return f.src === 'elder' ? (f.tube ? f.tube + ' 床' : '未標示') : NA; }), 'tube'],
       ['推估空位', facs.map(function (f) { var v = Z.vacancy(f); return v === null ? '待機構更新' : v === -1 ? '停業中' : v + ' 床'; }), 'vac'],
+      ['家屬評分', facs.map(function (f) { var r = summary[f.id]; return r && r.n ? r.avg + ' 分（' + r.n + ' 則評價）' : (Z.reviewsOn() ? '尚無評價' : '即將開放'); }), 'score'],
+      ['我的參觀檢核', facs.map(function (f) { return Z.checkSummaryText(f.id) || '尚未填寫'; })],
       ['每月費用', facs.map(function () { return '待機構提供'; })],
       ['照護服務細項', facs.map(function () { return '待機構提供'; })],
     ];
     var best = {
       grade: function () { var o = { '優': 0, '甲': 1, '乙': 2, '丙': 3 }; var vals = facs.map(function (f) { return f.src === 'elder' && o[f.grade] != null ? o[f.grade] : 9; }); var m = Math.min.apply(null, vals); return m === 9 ? [] : vals.map(function (v, i) { return v === m ? i : -1; }); },
       tube: function () { var vals = facs.map(function (f) { return f.tube || 0; }); var m = Math.max.apply(null, vals); return m ? vals.map(function (v, i) { return v === m ? i : -1; }) : []; },
+      score: function () { var vals = facs.map(function (f) { var r = summary[f.id]; return r && r.avg ? r.avg : 0; }); var m = Math.max.apply(null, vals); return m ? vals.map(function (v, i) { return v === m ? i : -1; }) : []; },
       vac: function () { var vals = facs.map(function (f) { var v = Z.vacancy(f); return v > 0 ? v : 0; }); var m = Math.max.apply(null, vals); return m ? vals.map(function (v, i) { return v === m ? i : -1; }) : []; },
     };
     var diffOnly = document.getElementById('diff').checked;
     var head = '<tr><th scope="col" style="width:150px">項目</th>' + facs.map(function (f) {
       return '<th scope="col"><a href="detail.html?id=' + f.id + '" style="font-weight:700; color:var(--ink); text-decoration:none">' + esc(f.name) + '</a>' +
-        '<div class="row no-print" style="margin-top:10px"><a class="btn btn-primary" href="booking.html?id=' + f.id + '">預約參觀</a><button type="button" class="btn" data-remove="' + f.id + '">移除</button></div></th>';
+        '<div class="row no-print" style="margin-top:10px"><a class="btn btn-primary" href="booking.html?id=' + f.id + '">預約參觀</a><a class="btn" href="checklist.html?id=' + f.id + '">檢核表</a><button type="button" class="btn" data-remove="' + f.id + '">移除</button></div></th>';
     }).join('') + '</tr>';
     var body = rows.filter(function (r) { return !diffOnly || r[1].some(function (v) { return v !== r[1][0]; }); }).map(function (r) {
       var b = r[2] ? best[r[2]]() : [];
       return '<tr><th scope="row">' + r[0] + '</th>' + r[1].map(function (v, i) {
-        var cls = b.indexOf(i) >= 0 ? 'best' : (/待|未標示/.test(v) ? 'na' : '');
+        var cls = b.indexOf(i) >= 0 ? 'best' : (/待|未標示|尚未|尚無|即將/.test(v) ? 'na' : '');
         return '<td class="' + cls + '">' + esc(v) + '</td>';
       }).join('') + '</tr>';
     }).join('');

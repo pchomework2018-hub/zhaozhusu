@@ -3,6 +3,11 @@
    留空白＝只用本檔案下方的備份資料。 */
 window.SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT-cX_ffR2kpavyLlQsHce88DIZYT2ee5NFyZIA3FK9TWDX4BfYkhKGBiBtovMi5D8Hi06ewrn-5e1o/pub?gid=1886439564&single=true&output=csv';
 
+/* ===== 家屬心得 =====
+   把 Apps Script「部署為網頁應用程式」產生的網址（結尾是 /exec）貼在下面引號內。
+   留空白＝心得功能顯示「即將開放」。 */
+window.REVIEW_API_URL = 'https://script.google.com/macros/s/AKfycbz-UzuzXl-Vy9nTsWewKOHvmK-SngRhNkL57raV6iCTzL3gKZg2Y5oCCMJhFtbXBibp/exec';
+
 /* 找住速：臺南市住宿型機構資料（自動產生）
    來源：臺南市老人長期照護、養護、安養機構一覽表（115.01）；衛福部住宿式長照機構清冊（115年9月底）；衛福部114年度一般護理之家評鑑合格名單 */
 /* 下面是備份資料：試算表讀取失敗時才會用到 */

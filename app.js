@@ -141,6 +141,88 @@
     document.querySelectorAll('[data-compare-count]').forEach(function (el) { el.textContent = n; });
   };
 
+  /* ---- 參觀檢核表（存在使用者自己的瀏覽器） ---- */
+  Z.CHECK = [
+    ['環境與設施', [
+      ['smell', '室內沒有明顯異味（尿騷味、霉味）'],
+      ['clean', '房間與公共區域整潔、採光通風良好'],
+      ['bath', '浴廁有扶手、防滑地板與緊急呼叫鈴'],
+      ['path', '走道寬敞無雜物，輪椅可以順利通行']
+    ]],
+    ['人力與照護', [
+      ['staff', '照服員人數足夠（可詢問日班、夜班各照顧幾位）'],
+      ['respect', '工作人員對住民說話有耐心、尊重'],
+      ['resident', '住民衣著整潔、精神狀況良好'],
+      ['restraint', '沒有看到不必要的約束（綁手、約束衣）'],
+      ['medical', '有固定護理人員，並有醫師定期巡診']
+    ]],
+    ['安全', [
+      ['fire', '有逃生路線圖、滅火器與灑水設備'],
+      ['eval', '機構願意說明最近一次評鑑與消防檢查結果']
+    ]],
+    ['日常生活', [
+      ['activity', '有活動、復健或課程時間表'],
+      ['meal', '餐點會依咀嚼、吞嚥能力調整']
+    ]],
+    ['費用與規定', [
+      ['fee', '月費包含哪些項目，有書面價目表'],
+      ['extra', '尿布、耗材、管路更換等額外費用說明清楚'],
+      ['deposit', '保證金與退費規定清楚'],
+      ['visit', '探視時間與規定可以接受']
+    ]],
+    ['與家屬溝通', [
+      ['tour', '願意讓家屬看實際生活區，不只是樣品房'],
+      ['report', '有固定方式回報長輩狀況（電話、LINE 群組等）']
+    ]]
+  ];
+  Z.CHECK_OPTS = [['good', '好'], ['ok', '普通'], ['warn', '待注意'], ['na', '沒看到']];
+  Z.checkData = function (id) { return load('zzs-check-' + id, null); };
+  Z.saveCheck = function (id, d) { save('zzs-check-' + id, d); };
+  Z.clearCheck = function (id) { try { localStorage.removeItem('zzs-check-' + id); } catch (e) { /* 忽略 */ } };
+  Z.checkSummary = function (id) {
+    var d = Z.checkData(id); if (!d || !d.items) return null;
+    var s = { good: 0, ok: 0, warn: 0, na: 0, done: 0, total: 0 };
+    Z.CHECK.forEach(function (sec) { sec[1].forEach(function (it) { s.total++; var v = d.items[it[0]]; if (v) { s[v]++; s.done++; } }); });
+    return s.done ? s : null;
+  };
+  Z.checkSummaryText = function (id) {
+    var s = Z.checkSummary(id); if (!s) return '';
+    return '好 ' + s.good + '・普通 ' + s.ok + '・待注意 ' + s.warn + (s.na ? '・沒看到 ' + s.na : '');
+  };
+
+  /* ---- 家屬心得（Google 試算表 + Apps Script） ---- */
+  Z.REVIEW_FIELDS = [['env', '環境整潔'], ['care', '照護人員'], ['fee', '費用透明'], ['talk', '家屬溝通']];
+  Z.reviewsOn = function () { return !!window.REVIEW_API_URL; };
+  function api(params) {
+    var url = window.REVIEW_API_URL + (window.REVIEW_API_URL.indexOf('?') < 0 ? '?' : '&') + new URLSearchParams(params).toString();
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || '讀取失敗'); return j; });
+  }
+  Z.fetchReviews = function (id) { return api({ id: id }).then(function (j) { return j.reviews || []; }); };
+  var summaryP = null;
+  Z.fetchReviewSummary = function () {
+    if (!Z.reviewsOn()) return Promise.resolve({});
+    if (!summaryP) summaryP = api({ summary: 1 }).then(function (j) { return j.summary || {}; }).catch(function (e) { console.warn('[找住速] 讀取心得統計失敗', e); return {}; });
+    return summaryP;
+  };
+  Z.postReview = function (data) {
+    // text/plain 是「簡單請求」，Apps Script 不需要處理 CORS 預檢
+    return fetch(window.REVIEW_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || '送出失敗'); return j; });
+  };
+  Z.avgScore = function (reviews) {
+    if (!reviews.length) return null;
+    var sum = 0, n = 0;
+    reviews.forEach(function (r) { Z.REVIEW_FIELDS.forEach(function (f) { var v = Number(r[f[0]]); if (v) { sum += v; n++; } }); });
+    return n ? Math.round(sum / n * 10) / 10 : null;
+  };
+  Z.stars = function (v) {
+    var n = Math.round(Number(v) || 0);
+    return '<span class="stars" aria-label="' + (Number(v) || 0) + ' 分（滿分 5 分）">' + '★★★★★'.slice(0, n) + '<span class="off">' + '★★★★★'.slice(n) + '</span></span>';
+  };
+  Z.hasBooked = function (id) { return Z.bookings().some(function (b) { return b.id === id; }); };
+
   /* ---- 頁首頁尾 ---- */
   var LOGO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V8"/><path d="M3 14h18v4"/><path d="M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg>';
   function header(active) {
@@ -168,7 +250,8 @@
       '<div class="row">' + Z.typeBadge(f) + Z.vacBadge(f) + '</div>' +
       '<h3><a href="detail.html?id=' + f.id + '">' + Z.esc(f.name) + '</a></h3>' +
       '<span class="muted" style="font-size:14px">' + Z.esc(Z.addrLabel(f)) + (f.phone ? '・' + Z.esc(f.phone) : '') + '</span>' +
-      '<div class="meta"><span>床位 <b>' + Z.esc(Z.bedsLabel(f)) + '</b></span><span>評鑑 <b>' + Z.esc(Z.gradeLabel(f)) + '</b></span></div>' +
+      '<div class="meta"><span>床位 <b>' + Z.esc(Z.bedsLabel(f)) + '</b></span><span>評鑑 <b>' + Z.esc(Z.gradeLabel(f)) + '</b></span>' +
+      (Z.reviewSummary && Z.reviewSummary[f.id] ? '<span>家屬評分 ' + Z.stars(Z.reviewSummary[f.id].avg) + ' <b>' + Z.reviewSummary[f.id].avg + '</b>（' + Z.reviewSummary[f.id].n + ' 則評價）</span>' : '') + '</div>' +
       '<div class="actions">' +
       '<button type="button" class="btn' + (on ? ' on' : '') + '" data-cmp="' + f.id + '" aria-pressed="' + on + '">' + (on ? '✓ 已加入比較' : '＋ 加入比較') + '</button>' +
       '<a class="btn btn-primary" href="detail.html?id=' + f.id + '">查看詳情</a>' +

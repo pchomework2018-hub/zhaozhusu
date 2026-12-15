@@ -136,6 +136,37 @@ td.na { background: #FAFAF8; color: #8A9490; }
 .stepper button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; font-size: 20px; }
 .demo-tag { display: inline-block; background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 500; }
 
+/* ---- 參觀檢核表 ---- */
+.ck-item { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.ck-item:first-of-type { border-top: none; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; background: #fff; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 6px 12px; font-size: 14px; border-left: 1px solid var(--line-2); min-width: 52px; text-align: center; }
+.seg label:first-child span { border-left: none; }
+.seg input:focus-visible + span { outline: 3px solid #7FB8AE; outline-offset: -3px; }
+.seg input[value="good"]:checked + span { background: var(--brand); color: #fff; font-weight: 500; }
+.seg input[value="ok"]:checked + span { background: var(--info-soft); color: var(--info); font-weight: 500; }
+.seg input[value="warn"]:checked + span { background: var(--warn); color: #fff; font-weight: 500; }
+.seg input[value="na"]:checked + span { background: #E8ECEA; color: var(--ink-2); font-weight: 500; }
+@media (max-width: 640px) { .ck-item { grid-template-columns: 1fr; } }
+@media print { .seg input:not(:checked) + span { color: #bbb; } }
+
+/* ---- 家屬心得 ---- */
+.stars { color: #C98A0B; letter-spacing: 1px; white-space: nowrap; }
+.stars .off { color: #D5DAD8; }
+.review { border-top: 1px solid var(--line); padding-top: 14px; }
+.review:first-child { border-top: none; padding-top: 0; }
+.review p { margin: 0; white-space: pre-wrap; }
+.score-grid { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--ink-2); }
+.reply { background: var(--bg); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+.rate { display: inline-flex; flex-direction: row-reverse; }
+.rate input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rate label { font-size: 30px; line-height: 1; padding: 2px; color: #D5DAD8; cursor: pointer; }
+.rate input:checked ~ label, .rate label:hover, .rate label:hover ~ label { color: #C98A0B; }
+.rate input:focus-visible + label { outline: 3px solid #7FB8AE; border-radius: 4px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
   .site-header .wrap { justify-content: space-between; }

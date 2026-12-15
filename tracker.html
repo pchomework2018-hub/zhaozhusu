@@ -28,12 +28,12 @@ ZZS.ready(function () {
       el.innerHTML = '<div class="card stack"><p style="margin:0">還沒有任何預約。找到想參觀的機構後，在詳情頁按「預約參觀」。</p><a class="btn btn-primary" style="align-self:flex-start" href="results.html">去找機構</a></div>';
       return;
     }
-    el.innerHTML = '<div class="table-wrap"><table style="min-width:720px"><thead><tr><th>機構</th><th>類型與時間</th><th>狀態</th><th><span class="sr-only">操作</span></th></tr></thead><tbody>' +
+    el.innerHTML = '<div class="table-wrap"><table style="min-width:860px"><thead><tr><th>機構</th><th>類型與時間</th><th>狀態</th><th><span class="sr-only">操作</span></th></tr></thead><tbody>' +
       list.map(function (b) {
         return '<tr><td><a href="detail.html?id=' + esc(b.id) + '" style="font-weight:700; color:var(--ink); text-decoration:none">' + esc(b.name) + '</a></td>' +
           '<td>' + esc(b.kind) + '・' + esc(b.date) + (b.time ? ' ' + esc(b.time) : '') + '</td>' +
           '<td><span class="badge b-warn">已送出，等待機構回覆</span></td>' +
-          '<td style="text-align:right"><button type="button" class="btn" data-del="' + esc(b.key) + '">取消</button></td></tr>';
+          '<td style="text-align:right; white-space:nowrap"><a class="btn" href="checklist.html?id=' + esc(b.id) + '">檢核表' + (Z.checkSummary(b.id) ? ' ✓' : '') + '</a> ' + (Z.reviewsOn() ? '<a class="btn" href="review.html?id=' + esc(b.id) + '">寫心得</a> ' : '') + '<button type="button" class="btn" data-del="' + esc(b.key) + '">取消</button></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   document.getElementById('list').addEventListener('click', function (e) {

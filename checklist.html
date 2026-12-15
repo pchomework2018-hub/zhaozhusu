@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>參觀檢核表｜找住速</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header" data-active="find"></header>
+<main id="main" class="wrap page stack" style="gap:18px">
+  <a class="small no-print" id="back" href="results.html">← 回到機構詳情</a>
+  <div class="stack" style="gap:6px">
+    <h1 id="title" style="font-size:28px">參觀檢核表</h1>
+    <p class="muted" style="margin:0">參觀時逐項勾選，回來後可以在「比較清單」把幾間機構並排比較。勾選結果只存在這台裝置，不會傳給任何人。</p>
+  </div>
+  <form id="form" class="stack" style="gap:18px"></form>
+</main>
+<footer class="site-footer"></footer>
+<script src="facilities.js"></script>
+<script src="app.js"></script>
+<script>
+ZZS.ready(function () {
+  var Z = window.ZZS, esc = Z.esc;
+  var f = Z.get(Z.qs('id'));
+  var form = document.getElementById('form');
+  if (!f) {
+    form.innerHTML = '<div class="card stack"><p style="margin:0">請先從機構詳情頁按「參觀檢核表」，才知道要記錄哪一間機構。</p><a class="btn btn-primary" style="align-self:flex-start" href="results.html">去找機構</a></div>';
+    return;
+  }
+  document.title = '參觀檢核表：' + f.name + '｜找住速';
+  document.getElementById('title').textContent = '參觀檢核表：' + f.name;
+  document.getElementById('back').href = 'detail.html?id=' + f.id;
+
+  var d = Z.checkData(f.id) || { items: {}, notes: {} };
+  d.items = d.items || {}; d.notes = d.notes || {};
+
+  form.innerHTML =
+    '<section class="card row" style="gap:16px; justify-content:space-between">' +
+      '<label class="field" style="max-width:220px">參觀日期<input class="input" type="date" name="date" value="' + esc(d.date || '') + '"></label>' +
+      '<div class="stack" style="gap:2px"><span class="small muted">目前結果</span><b id="sum">尚未勾選</b></div>' +
+    '</section>' +
+    Z.CHECK.map(function (sec, si) {
+      return '<section class="card stack" style="gap:4px"><h2 style="font-size:19px; margin-bottom:4px">' + esc(sec[0]) + '</h2>' +
+        sec[1].map(function (it) {
+          return '<div class="ck-item"><span id="lb-' + it[0] + '">' + esc(it[1]) + '</span>' +
+            '<div class="seg" role="radiogroup" aria-labelledby="lb-' + it[0] + '">' + Z.CHECK_OPTS.map(function (o) {
+              return '<label><input type="radio" name="i-' + it[0] + '" value="' + o[0] + '"' + (d.items[it[0]] === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>';
+            }).join('') + '</div></div>';
+        }).join('') +
+        '<label class="field small" style="margin-top:8px">補充紀錄（選填）<textarea class="input" name="n-' + si + '" rows="2" placeholder="例如：夜班 1 位照服員顧 15 位住民">' + esc(d.notes[si] || '') + '</textarea></label>' +
+      '</section>';
+    }).join('') +
+    '<div class="row no-print" style="justify-content:space-between">' +
+      '<button type="button" class="btn" id="clear">清除重填</button>' +
+      '<div class="row">' +
+        '<button type="button" class="btn" id="print">列印 / 存成 PDF</button>' +
+        '<a class="btn" href="compare.html">去比較清單</a>' +
+        (Z.reviewsOn() ? '<a class="btn btn-primary" href="review.html?id=' + f.id + '">寫參觀心得</a>' : '') +
+      '</div>' +
+    '</div>' +
+    '<p class="small muted no-print" style="margin:0" id="saved">每次勾選都會自動儲存。</p>';
+
+  function collect() {
+    var out = { date: form.date.value, items: {}, notes: {}, updated: new Date().toISOString() };
+    Z.CHECK.forEach(function (sec, si) {
+      sec[1].forEach(function (it) { var c = form.querySelector('input[name="i-' + it[0] + '"]:checked'); if (c) out.items[it[0]] = c.value; });
+      var n = form.elements['n-' + si].value.trim(); if (n) out.notes[si] = n;
+    });
+    return out;
+  }
+  function showSum() { document.getElementById('sum').textContent = Z.checkSummaryText(f.id) || '尚未勾選'; }
+  form.addEventListener('change', function () { Z.saveCheck(f.id, collect()); showSum(); });
+  form.addEventListener('input', function (e) { if (e.target.tagName === 'TEXTAREA') Z.saveCheck(f.id, collect()); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  document.getElementById('clear').addEventListener('click', function () {
+    if (!confirm('確定要清除這間機構的檢核紀錄嗎？')) return;
+    Z.clearCheck(f.id); location.reload();
+  });
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  showSum();
+});
+</script>
+</body>
+</html>
