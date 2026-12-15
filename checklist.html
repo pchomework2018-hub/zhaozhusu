@@ -72,7 +72,7 @@ ZZS.ready(function () {
   }
   function showSum() { document.getElementById('sum').textContent = Z.checkSummaryText(f.id) || '尚未勾選'; }
   form.addEventListener('change', function () { Z.saveCheck(f.id, collect()); showSum(); });
-  form.addEventListener('input', function (e) { if (e.target.tagName === 'TEXTAREA') Z.saveCheck(f.id, collect()); });
+  form.addEventListener('input', function (e) { if (e.target.tagName === 'TEXTAREA') Z.saveCheck(f.id, collect(), true); });
   form.addEventListener('submit', function (e) { e.preventDefault(); });
   document.getElementById('clear').addEventListener('click', function () {
     if (!confirm('確定要清除這間機構的檢核紀錄嗎？')) return;

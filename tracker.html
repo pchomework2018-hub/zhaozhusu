@@ -14,16 +14,17 @@
     <h1 style="font-size:28px">我的紀錄</h1>
     <p class="muted" style="margin:0">預約、檢核表、比較清單和瀏覽過的機構，都會保存在這台裝置的瀏覽器裡，關掉網頁再打開也還在。想換手機或電腦看，請用最下面的「轉移到其他裝置」。</p>
   </div>
+  <nav class="rec-tabs" aria-label="紀錄分類" id="recTabs"></nav>
   <div class="notice brand" id="sent" hidden>已送出！（展示版本：資料只存在這台裝置的瀏覽器，不會真的傳給機構。）</div>
   <div class="notice brand" id="imported" hidden></div>
 
-  <section class="stack" style="gap:10px"><h2 style="font-size:21px">我的預約</h2><div id="bookings"></div></section>
-  <section class="stack" style="gap:10px"><h2 style="font-size:21px">參觀檢核表</h2><div id="checks"></div></section>
-  <section class="stack" style="gap:10px">
+  <section class="stack" style="gap:10px" id="sec-bookings"><h2 style="font-size:21px">我的預約</h2><div id="bookings"></div></section>
+  <section class="stack" style="gap:10px" id="sec-checks"><h2 style="font-size:21px">參觀檢核表</h2><div id="checks"></div></section>
+  <section class="stack" style="gap:10px" id="sec-recent">
     <div class="row" style="justify-content:space-between"><h2 style="font-size:21px">最近瀏覽</h2><button type="button" class="btn" id="clearRecent" hidden>清除瀏覽紀錄</button></div>
     <div id="recent"></div>
   </section>
-  <section class="stack" style="gap:10px"><h2 style="font-size:21px">比較清單</h2><div id="compare"></div></section>
+  <section class="stack" style="gap:10px" id="sec-compare"><h2 style="font-size:21px">比較清單</h2><div id="compare"></div></section>
 
   <section class="card stack" style="gap:12px" id="transfer">
     <h2 style="font-size:21px">轉移到其他裝置／備份</h2>
@@ -44,6 +45,9 @@
 ZZS.ready(function () {
   var Z = window.ZZS, esc = Z.esc;
   document.getElementById('sent').hidden = Z.qs('new') !== '1';
+  document.getElementById('recTabs').innerHTML = Z.REC_TABS.map(function (t) {
+    return '<a href="#sec-' + t[0] + '" data-rec="' + t[0] + '">' + t[1] + '<span class="cnt" data-rec-count="' + t[0] + '">0</span></a>';
+  }).join('') + '<a href="#transfer" style="margin-left:auto">轉移到其他裝置</a>';
   function link(id) { var f = Z.get(id); return f ? '<a href="detail.html?id=' + esc(id) + '" style="font-weight:700; color:var(--ink); text-decoration:none">' + esc(f.name) + '</a>' : esc(id); }
   function empty(text, btn) { return '<div class="card stack"><p class="muted" style="margin:0">' + text + '</p>' + (btn || '') + '</div>'; }
   function fmt(iso) { var d = new Date(iso); return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -86,11 +90,11 @@ ZZS.ready(function () {
     if (!ids.length) { el.innerHTML = empty('比較清單是空的。在搜尋結果或機構頁按「＋ 加入比較」，最多 ' + Z.MAX_COMPARE + ' 間。'); return; }
     el.innerHTML = '<div class="card stack"><div class="stack" style="gap:4px">' + ids.map(link).join('') + '</div><a class="btn btn-primary" style="align-self:flex-start" href="compare.html">開始比較（' + ids.length + ' 間）</a></div>';
   }
-  function renderAll() { renderBookings(); renderChecks(); renderRecent(); renderCompare(); }
+  function renderAll() { renderBookings(); renderChecks(); renderRecent(); renderCompare(); Z.updateCompareCount(); }
 
   document.getElementById('bookings').addEventListener('click', function (e) {
     var b = e.target.closest('[data-del]'); if (!b) return;
-    if (confirm('確定要取消這筆預約嗎？')) { Z.removeBooking(b.getAttribute('data-del')); renderBookings(); }
+    if (confirm('確定要取消這筆預約嗎？')) { Z.removeBooking(b.getAttribute('data-del')); renderBookings(); renderChecks(); }
   });
   Z.bindCompareButtons(document.getElementById('recent'), renderCompare);
   document.getElementById('clearRecent').addEventListener('click', function () {
@@ -132,6 +136,9 @@ ZZS.ready(function () {
       .then(function () { history.replaceState(null, '', location.pathname); });
   }
   renderAll();
+  /* 從選單點進來（例如 #sec-checks），內容畫好後再捲到該區 */
+  var sec = location.hash.match(/^#(sec-[a-z]+|transfer)$/);
+  if (sec && document.getElementById(sec[1])) document.getElementById(sec[1]).scrollIntoView();
 });
 </script>
 </body>
