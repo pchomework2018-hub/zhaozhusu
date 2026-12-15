@@ -27,6 +27,7 @@ ZZS.ready(function () {
     return;
   }
   document.title = f.name + '｜找住速';
+  Z.addRecent(f.id);
   function fact(k, v, cls) { var na = v === '' || v == null; return '<div class="fact ' + (na ? 'na' : (cls || '')) + '"><span class="k">' + esc(k) + '</span><span class="v">' + esc(na ? '待補' : v) + '</span></div>'; }
   var facts = '';
   if (f.src === 'elder') {
@@ -61,7 +62,7 @@ ZZS.ready(function () {
         '<section class="card stack"><h2 style="font-size:20px">機構還沒填寫的資訊</h2><div class="grid-facts">' +
           missing.map(function (m) { return '<div class="missing stack" style="gap:4px"><b>' + m[0] + '</b><span class="muted small">' + m[1] + '</span></div>'; }).join('') +
         '</div></section>' +
-        '<section class="card stack" id="reviews"><h2 style="font-size:20px">家屬心得</h2><p class="muted" style="margin:0">讀取中…</p></section>' +
+        '<section class="card stack" id="reviews"><h2 style="font-size:20px">家屬心得</h2>' + Z.spinner('正在讀取家屬心得…') + '</section>' +
         '<section class="card stack notice brand"><div class="row" style="justify-content:space-between; gap:12px"><div class="stack" style="gap:2px"><b>參觀前先準備：參觀檢核表</b><span class="small">' + Z.CHECK.reduce(function (n, sec) { return n + sec[1].length; }, 0) + ' 個家屬最該注意的項目，參觀時逐項勾選，回來可以和其他機構並排比較。' + (Z.checkSummary(f.id) ? '<br>你的紀錄：' + esc(Z.checkSummaryText(f.id)) : '') + '</span></div><a class="btn btn-primary" href="checklist.html?id=' + f.id + '">' + (Z.checkSummary(f.id) ? '查看我的紀錄' : '開啟檢核表') + '</a></div></section>' +
         '<section class="card row notice info" style="justify-content:space-between; gap:12px"><span>您是這家機構的工作人員嗎？登入後可以更新空床、照片、費用與入住規定。</span><a class="btn btn-dark" href="facility-login.html">機構登入／認領</a></section>' +
       '</div>' +

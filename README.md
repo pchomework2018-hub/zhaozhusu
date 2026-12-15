@@ -1,4 +1,4 @@
-# 找住速（網頁版，展示版本）
+# 找住速 Care Go（網頁版，展示版本）
 
 臺南市住宿型長照機構搜尋網站。收錄 156 間機構：
 
@@ -20,7 +20,7 @@
 | `detail.html?id=E002` | 機構詳情（依網址的 id 顯示不同機構） |
 | `compare.html` | 比較清單（最多 4 間，可列印、分享連結） |
 | `booking.html?id=E002` | 預約參觀／詢問空床 |
-| `tracker.html` | 我的預約 |
+| `tracker.html` | 我的紀錄：預約、檢核表、最近瀏覽、比較清單，以及轉移到其他裝置的連結 |
 | `checklist.html?id=E002` | 參觀檢核表（19 項，存在使用者瀏覽器，可在比較清單並排） |
 | `review.html?id=E002` | 家屬評價：四項星等必填、文字心得選填（送到 Google 試算表，審核後顯示） |
 | `facility-login.html`、`facility-home.html`、`facility-edit.html` | 機構後台（展示畫面） |

@@ -67,6 +67,22 @@
     DATA = list; window.FACILITIES = list;
     if (document.readyState === 'loading') return new Promise(function (res) { document.addEventListener('DOMContentLoaded', res); });
   }).then(function () { Z.updateCompareCount(); });
+  /* 讀取中提示：超過 0.3 秒還沒讀好才顯示，避免一閃而過 */
+  var loadedFlag = false;
+  Z.spinner = function (text) { return '<span class="loading-inline" role="status"><span class="spinner" aria-hidden="true"></span>' + Z.esc(text || '讀取中…') + '</span>'; };
+  function showLoader() {
+    if (loadedFlag || document.getElementById('zzs-loading') || !document.body) return;
+    var el = document.createElement('div');
+    el.id = 'zzs-loading'; el.className = 'loading-pop'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<span class="spinner" aria-hidden="true"></span><span id="zzs-loading-text">正在讀取最新機構資料，請稍候…</span>';
+    document.body.appendChild(el);
+    setTimeout(function () { var t = document.getElementById('zzs-loading-text'); if (t && !loadedFlag) t.textContent = '網路比較慢，還在讀取中，請再等一下…'; }, 5000);
+  }
+  setTimeout(showLoader, 300);
+  readyP.then(function () {
+    loadedFlag = true;
+    var el = document.getElementById('zzs-loading'); if (el) el.parentNode.removeChild(el);
+  });
   /* 頁面程式用 ZZS.ready(function () { ... }) 等資料讀好再執行 */
   Z.ready = function (fn) { readyP.then(fn).catch(function (e) { console.error(e); }); };
 
@@ -223,12 +239,75 @@
   };
   Z.hasBooked = function (id) { return Z.bookings().some(function (b) { return b.id === id; }); };
 
+  /* ---- 最近瀏覽 ---- */
+  Z.MAX_RECENT = 30;
+  Z.recent = function () { return load('zzs-recent', []).filter(function (r) { return Z.get(r.id); }); };
+  Z.addRecent = function (id) {
+    var l = load('zzs-recent', []).filter(function (r) { return r.id !== id; });
+    l.unshift({ id: id, t: new Date().toISOString() });
+    save('zzs-recent', l.slice(0, Z.MAX_RECENT));
+  };
+  Z.clearRecent = function () { save('zzs-recent', []); };
+
+  /* ---- 紀錄備份與轉移（用連結帶到另一台裝置） ---- */
+  var KEYS = ['zzs-compare', 'zzs-bookings', 'zzs-recent', 'zzs-survey'];
+  Z.exportRecords = function () {
+    var out = { v: 1 };
+    KEYS.forEach(function (k) { var v = load(k, null); if (v != null) out[k] = v; });
+    var checks = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('zzs-check-') === 0) checks[k.slice(10)] = load(k, null);
+    }
+    out.checks = checks;
+    return out;
+  };
+  Z.countRecords = function (d) {
+    return {
+      compare: (d['zzs-compare'] || []).length, bookings: (d['zzs-bookings'] || []).length,
+      recent: (d['zzs-recent'] || []).length, checks: Object.keys(d.checks || {}).length
+    };
+  };
+  Z.importRecords = function (d) {
+    // 合併，不覆蓋這台裝置原有的紀錄
+    var cmp = load('zzs-compare', []);
+    (d['zzs-compare'] || []).forEach(function (id) { if (cmp.indexOf(id) < 0 && cmp.length < Z.MAX_COMPARE) cmp.push(id); });
+    save('zzs-compare', cmp);
+    var bk = load('zzs-bookings', []), keys = bk.map(function (b) { return b.key; });
+    (d['zzs-bookings'] || []).forEach(function (b) { if (keys.indexOf(b.key) < 0) bk.push(b); });
+    bk.sort(function (a, b) { return String(b.created || '').localeCompare(String(a.created || '')); });
+    save('zzs-bookings', bk);
+    var rc = load('zzs-recent', []).concat(d['zzs-recent'] || []), seen = {};
+    rc.sort(function (a, b) { return String(b.t).localeCompare(String(a.t)); });
+    save('zzs-recent', rc.filter(function (r) { if (seen[r.id]) return false; seen[r.id] = 1; return true; }).slice(0, Z.MAX_RECENT));
+    if (!load('zzs-survey', null) && d['zzs-survey']) save('zzs-survey', d['zzs-survey']);
+    Object.keys(d.checks || {}).forEach(function (id) {
+      var mine = Z.checkData(id), theirs = d.checks[id];
+      if (!theirs) return;
+      if (!mine || String(theirs.updated || '') > String(mine.updated || '')) Z.saveCheck(id, theirs);
+    });
+    Z.updateCompareCount();
+  };
+  function b64url(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64url(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var s = atob(str), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function pipe(bytes, stream) { return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function (ab) { return new Uint8Array(ab); }); }
+  Z.encodeRecords = function (d) {
+    var bytes = new TextEncoder().encode(JSON.stringify(d));
+    if (window.CompressionStream) return pipe(bytes, new CompressionStream('deflate-raw')).then(function (b) { return 'z' + b64url(b); });
+    return Promise.resolve('p' + b64url(bytes));
+  };
+  Z.decodeRecords = function (code) {
+    var kind = code.charAt(0), bytes = unb64url(code.slice(1));
+    var p = kind === 'z' ? pipe(bytes, new DecompressionStream('deflate-raw')) : Promise.resolve(bytes);
+    return p.then(function (b) { var d = JSON.parse(new TextDecoder().decode(b)); if (!d || d.v !== 1) throw new Error('格式不符'); return d; });
+  };
+
   /* ---- 頁首頁尾 ---- */
   var LOGO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V8"/><path d="M3 14h18v4"/><path d="M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg>';
   function header(active) {
-    var links = [['survey.html', '找機構', 'find'], ['compare.html', '比較清單', 'compare'], ['tracker.html', '我的預約', 'tracker']];
+    var links = [['survey.html', '找機構', 'find'], ['compare.html', '比較清單', 'compare'], ['tracker.html', '我的紀錄', 'tracker']];
     return '<a class="sr-only" href="#main">跳到主要內容</a><div class="wrap">' +
-      '<a class="logo" href="index.html"><span class="logo-mark">' + LOGO + '</span>找住速</a>' +
+      '<a class="logo" href="index.html"><span class="logo-mark">' + LOGO + '</span><span class="logo-text">找住速<span class="logo-en">Care Go</span></span></a>' +
       '<nav class="nav" aria-label="主選單">' + links.map(function (l) {
         return '<a href="' + l[0] + '"' + (l[2] === active ? ' aria-current="page"' : '') + '>' + l[1] + (l[2] === 'compare' ? '（<span data-compare-count>0</span>）' : '') + '</a>';
       }).join('') + '</nav>' +
