@@ -14,6 +14,7 @@
     <aside class="side">
       <form id="filters" class="card stack" style="gap:18px">
         <div class="row" style="justify-content:space-between"><h2 style="font-size:18px">篩選條件</h2><button type="button" class="link-btn" id="reset">清除</button></div>
+        <label class="field" for="q">搜尋機構<input class="input" name="q" id="q" type="search" placeholder="機構名稱、地址或行政區"></label>
         <fieldset class="stack" style="gap:8px">
           <legend>機構類型</legend>
           <label class="check"><input type="radio" name="type" value="">全部</label>
@@ -28,7 +29,6 @@
           <label class="check"><input type="checkbox" name="vac" value="1">有推估空位</label>
           <span class="muted" style="font-size:12px">這兩項目前只有老人福利機構有資料。空位＝總床數減上月底收容人數，實際請洽機構。</span>
         </fieldset>
-        <label class="field">關鍵字<input class="input" name="q" id="q" placeholder="機構名稱或地址"></label>
       </form>
       <div class="card stack small muted" style="gap:6px">
         <b style="color:var(--ink-2); font-size:14px">資料來源</b>
@@ -61,6 +61,7 @@
   </div>
 </main>
 <footer class="site-footer"></footer>
+<script src="config.js"></script>
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
@@ -88,7 +89,7 @@ ZZS.ready(function () {
       if (area === '__none' ? !!f.area : (area && f.area !== area)) return false;
       if (form.tube.checked && !(f.tube > 0)) return false;
       if (form.vac.checked && !(Z.vacancy(f) > 0)) return false;
-      if (q && (f.name + (f.addr || '')).indexOf(q) < 0) return false;
+      if (q && !Z.matches(f, q)) return false;
       return true;
     });
     var s = document.getElementById('sort').value;
@@ -106,6 +107,7 @@ ZZS.ready(function () {
     if (page > pages) page = pages;
     document.getElementById('count').textContent = '臺南市共 ' + list.length + ' 間機構';
     var bits = [r.type || '全部類型', r.area === '__none' ? '地址待補' : (r.area || '全部行政區')];
+    var q = document.getElementById('q').value.trim(); if (q) bits.unshift('搜尋「' + q + '」');
     if (form.tube.checked) bits.push('可收管路'); if (form.vac.checked) bits.push('有推估空位');
     document.getElementById('summary').textContent = bits.join('｜') + '｜第 ' + page + ' / ' + pages + ' 頁';
     document.getElementById('list').innerHTML = list.slice((page - 1) * PER, page * PER).map(Z.card).join('');
@@ -127,8 +129,8 @@ ZZS.ready(function () {
     page = Number(b.getAttribute('data-p')); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   Z.bindCompareButtons(document.getElementById('list'));
+  Z.nameSearch(document.getElementById('q'), function () { page = 1; render(); });
   render();
-  Z.fetchReviewSummary().then(function (sum) { if (Object.keys(sum).length) { Z.reviewSummary = sum; render(); } });
 });
 </script>
 </body>

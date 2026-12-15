@@ -14,6 +14,7 @@
   <div id="detail"></div>
 </main>
 <footer class="site-footer"></footer>
+<script src="config.js"></script>
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
@@ -27,7 +28,6 @@ ZZS.ready(function () {
     return;
   }
   document.title = f.name + '｜找住速';
-  Z.addRecent(f.id);
   function fact(k, v, cls) { var na = v === '' || v == null; return '<div class="fact ' + (na ? 'na' : (cls || '')) + '"><span class="k">' + esc(k) + '</span><span class="v">' + esc(na ? '待補' : v) + '</span></div>'; }
   var facts = '';
   if (f.src === 'elder') {
@@ -55,15 +55,14 @@ ZZS.ready(function () {
           '<h1 style="font-size:28px">' + esc(f.name) + '</h1>' +
           '<span class="muted">' + esc(Z.addrLabel(f)) + '・' + esc(f.phone || '電話待補') + '</span>' +
           '<div class="grid-facts" style="padding-top:6px">' + facts + '</div>' +
-          (f.src === 'elder' ? '<span class="muted small">' + esc('床位：' + f.bedsText) + '</span>' : '') +
+          (f.bedsText ? '<span class="muted small">' + esc('床位：' + f.bedsText) + '</span>' : '') +
           '<span class="muted small">資料來源：' + esc(Z.source(f)) + (f.src === 'elder' ? '。收容人數為上月底概況，實際空床請洽機構。' : '') + '</span>' +
           (f.note ? '<div class="notice warn">名冊註記：' + esc(f.note) + '，期間內暫不收住。</div>' : '') +
         '</section>' +
         '<section class="card stack"><h2 style="font-size:20px">機構還沒填寫的資訊</h2><div class="grid-facts">' +
           missing.map(function (m) { return '<div class="missing stack" style="gap:4px"><b>' + m[0] + '</b><span class="muted small">' + m[1] + '</span></div>'; }).join('') +
         '</div></section>' +
-        '<section class="card stack" id="reviews"><h2 style="font-size:20px">家屬心得</h2>' + Z.spinner('正在讀取家屬心得…') + '</section>' +
-        '<section class="card stack notice brand"><div class="row" style="justify-content:space-between; gap:12px"><div class="stack" style="gap:2px"><b>參觀前先準備：參觀檢核表</b><span class="small">' + Z.CHECK.reduce(function (n, sec) { return n + sec[1].length; }, 0) + ' 個家屬最該注意的項目，參觀時逐項勾選，回來可以和其他機構並排比較。' + (Z.checkSummary(f.id) ? '<br>你的紀錄：' + esc(Z.checkSummaryText(f.id)) : '') + '</span></div><a class="btn btn-primary" href="checklist.html?id=' + f.id + '">' + (Z.checkSummary(f.id) ? '查看我的紀錄' : '開啟檢核表') + '</a></div></section>' +
+        '<section class="card stack"><h2 style="font-size:20px">家屬心得</h2><p class="muted" style="margin:0">目前還沒有家屬心得。參觀或入住後，可以在「我的預約」留下第一則心得。</p></section>' +
         '<section class="card row notice info" style="justify-content:space-between; gap:12px"><span>您是這家機構的工作人員嗎？登入後可以更新空床、照片、費用與入住規定。</span><a class="btn btn-dark" href="facility-login.html">機構登入／認領</a></section>' +
       '</div>' +
       '<aside class="aside-right">' +
@@ -72,52 +71,16 @@ ZZS.ready(function () {
           (f.phone ? '<a href="tel:' + esc(f.phone.split('、')[0]) + '" style="font-size:18px; font-weight:700">' + esc(f.phone) + '</a>' : '<span class="muted">電話待補</span>') +
           '<p class="muted small" style="margin:0">機構還沒提供收費資訊，詢問時可以請機構回覆月費、耗材價格與目前空床。</p>' +
           '<a class="btn btn-primary btn-lg btn-block" href="booking.html?id=' + f.id + '">預約參觀 / 詢問空床</a>' +
-          '<a class="btn btn-block" href="checklist.html?id=' + f.id + '">參觀檢核表</a>' +
           '<button type="button" class="btn btn-block' + (on ? ' on' : '') + '" data-cmp="' + f.id + '" aria-pressed="' + on + '">' + (on ? '✓ 已加入比較' : '＋ 加入比較') + '</button>' +
           '<a class="small" style="align-self:center" href="compare.html">前往比較清單（已選 <span data-compare-count>0</span> 間）</a>' +
         '</section>' +
         '<section class="card stack"><h2 style="font-size:16px">位置</h2>' +
-          (f.addr ? '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(f.addr) + '">在 Google 地圖開啟</a>' : '') +
+          (Z.mapLink(f) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(Z.mapLink(f)) + '">在 Google 地圖開啟</a>' : '') +
           '<span class="muted small">' + esc(Z.addrLabel(f)) + '</span></section>' +
       '</aside>' +
     '</div>';
   Z.bindCompareButtons(root, Z.updateCompareCount);
   Z.updateCompareCount();
-
-  /* 家屬心得 */
-  var rv = document.getElementById('reviews');
-  var head = '<div class="row" style="justify-content:space-between"><h2 style="font-size:20px">家屬心得</h2>' +
-    (Z.reviewsOn() ? '<a class="btn" href="review.html?id=' + f.id + '">評價這間機構</a>' : '') + '</div>';
-  var note = '<p class="small muted" style="margin:0">心得由家屬自行撰寫，經審核後刊登，僅代表個人經驗。</p>';
-  if (!Z.reviewsOn()) {
-    rv.innerHTML = head + '<p class="muted" style="margin:0">心得功能即將開放。參觀時可以先用「參觀檢核表」記錄看到的情況。</p>';
-    return;
-  }
-  Z.fetchReviews(f.id).then(function (list) {
-    if (!list.length) {
-      rv.innerHTML = head + '<p class="muted" style="margin:0">目前還沒有家屬心得。參觀或家人入住後，歡迎留下第一則評價（只給星等也可以），幫助其他家屬做決定。</p>';
-      return;
-    }
-    var avg = Z.avgScore(list);
-    var per = Z.REVIEW_FIELDS.map(function (x) {
-      var vals = list.map(function (r) { return Number(r[x[0]]) || 0; }).filter(Boolean);
-      var a = vals.length ? Math.round(vals.reduce(function (s, v) { return s + v; }, 0) / vals.length * 10) / 10 : 0;
-      return '<span>' + x[1] + ' <b>' + a + '</b></span>';
-    }).join('');
-    rv.innerHTML = head +
-      '<div class="row" style="gap:12px"><span style="font-size:32px; font-weight:700">' + avg + '</span>' + Z.stars(avg) + '<span class="muted">' + list.length + ' 則評價' + (function () { var t = list.filter(function (r) { return r.text; }).length; return t < list.length ? '（' + t + ' 則有文字心得）' : ''; })() + '</span></div>' +
-      '<div class="score-grid">' + per + '</div>' + note +
-      '<div class="stack" style="gap:14px">' + list.map(function (r) {
-        return '<article class="review stack" style="gap:6px">' +
-          '<div class="row" style="gap:8px"><b>' + esc(r.nick || '匿名家屬') + '</b><span class="badge b-info">' + esc(r.role) + '</span><span class="small muted">' + esc(r.date) + '</span></div>' +
-          '<div class="score-grid">' + Z.REVIEW_FIELDS.map(function (x) { return '<span>' + x[1] + ' ' + Z.stars(r[x[0]]) + '</span>'; }).join('') + '</div>' +
-          (r.text ? '<p>' + esc(r.text) + '</p>' : '') +
-          (r.reply ? '<div class="reply"><b>機構回覆：</b>' + esc(r.reply) + '</div>' : '') +
-        '</article>';
-      }).join('') + '</div>';
-  }).catch(function () {
-    rv.innerHTML = head + '<p class="muted" style="margin:0">心得暫時無法讀取，請稍後再重新整理。</p>';
-  });
 });
 </script>
 </body>

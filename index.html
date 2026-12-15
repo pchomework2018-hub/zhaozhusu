@@ -17,6 +17,13 @@
       <span class="badge b-warn" style="align-self:flex-start">長輩即將出院？不用再一間間打電話</span>
       <h1>幫長輩找到<br>有空位、照顧得來的機構</h1>
       <p class="muted" style="font-size:18px; margin:0; max-width:540px">收錄臺南市 156 間住宿型機構：老人福利機構、住宿式長照機構與一般護理之家。依地區與照顧需求篩選，床位、評鑑一次比較。</p>
+      <form id="name-search" class="stack" style="gap:6px; padding-top:8px; max-width:540px" action="results.html" role="search">
+        <label for="home-q" style="font-weight:500">已經有想住的機構？直接搜尋</label>
+        <div class="search-row">
+          <input class="input" id="home-q" name="q" type="search" placeholder="輸入機構名稱、地址或行政區，例如：臨安、永康">
+          <button class="btn btn-primary" type="submit" style="min-height:48px; white-space:nowrap">搜尋</button>
+        </div>
+      </form>
       <div class="row" style="padding-top:8px">
         <a class="btn btn-dark btn-lg" href="survey.html">填寫完整需求表單 →</a>
         <a class="btn btn-lg" href="results.html">直接看全部機構</a>
@@ -54,7 +61,7 @@
     <div class="steps">
       <a class="card stack" href="survey.html" style="text-decoration:none; color:inherit"><span class="step-n">1</span><h3>填寫長輩狀況</h3><p class="muted" style="margin:0">管路、行動能力、失智、安寧需求，用點選的就好。</p></a>
       <a class="card stack" href="results.html" style="text-decoration:none; color:inherit"><span class="step-n">2</span><h3>比較合適的機構</h3><p class="muted" style="margin:0">勾選幾間，床位、評鑑、地址並排比較，可列印給家人討論。</p></a>
-      <a class="card stack" href="tracker.html" style="text-decoration:none; color:inherit"><span class="step-n">3</span><h3>預約參觀</h3><p class="muted" style="margin:0">選好時段送出，在「我的紀錄」查看預約、檢核表與瀏覽過的機構。</p></a>
+      <a class="card stack" href="tracker.html" style="text-decoration:none; color:inherit"><span class="step-n">3</span><h3>預約參觀</h3><p class="muted" style="margin:0">選好時段送出，在「我的預約」查看進度。</p></a>
     </div>
   </section>
 
@@ -68,6 +75,7 @@
   </section>
 </main>
 <footer class="site-footer"></footer>
+<script src="config.js"></script>
 <script src="facilities.js"></script>
 <script src="app.js"></script>
 <script>
@@ -80,6 +88,7 @@ ZZS.ready(function () {
     var b = e.target.closest('.chip'); if (!b) return;
     b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
   });
+  Z.nameSearch(document.getElementById('home-q'), function () { document.getElementById('name-search').submit(); });
   var sel = document.getElementById('q-area');
   Z.areas().forEach(function (a) { var o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); });
   document.getElementById('quick').addEventListener('submit', function () {
